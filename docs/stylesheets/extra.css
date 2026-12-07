@@ -1,0 +1,2 @@
+/* Keep option names on one line in reference tables */
+.md-typeset table:not([class]) td:first-child code { white-space: nowrap; }

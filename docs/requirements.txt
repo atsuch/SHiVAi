@@ -1,0 +1,4 @@
+# Tools to build the documentation site (not needed to run SHiVAi)
+mkdocs-material>=9.5,<10
+pyyaml
+mkdocs>=1.6,<2
