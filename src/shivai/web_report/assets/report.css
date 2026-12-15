@@ -140,8 +140,13 @@ tbody tr:hover { background: var(--row-hover); }
 .comparing .marker-only { display: none !important; }
 .clusters.compare td.cls span { display: inline-block; min-width: 3.2em; text-align: center; border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 600; }
 .cls-TP { background: rgba(255,255,255,.14); }
-.cls-FP { background: rgba(255,230,0,.22); color: #ffe600; }
-.cls-FN { background: rgba(255,79,216,.22); color: #ff8ae6; }
+:root { --cmp-s: #c77dff; --cmp-o: #ffd60a; }
+.cls-FP { background: color-mix(in srgb, var(--cmp-s) 24%, transparent); color: var(--cmp-s); }
+.cls-FN { background: color-mix(in srgb, var(--cmp-o) 24%, transparent); color: var(--cmp-o); }
+/* index header (light page): a colour bar under FP/FN rather than coloured text */
+th.cls-head { background: none; color: inherit; }
+th.cls-head.cls-FP { box-shadow: inset 0 -3px var(--cmp-s); }
+th.cls-head.cls-FN { box-shadow: inset 0 -3px var(--cmp-o); }
 .clusters.compare td.dec { white-space: nowrap; cursor: default; }
 .clusters.compare .dec button { background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 0 7px; cursor: pointer; color: var(--muted); font-size: 12px; }
 .clusters.compare .dec button.on[data-dec="lesion"] { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }

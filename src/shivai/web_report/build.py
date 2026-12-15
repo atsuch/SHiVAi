@@ -43,7 +43,7 @@ MARKER_INFO = {
     'cmb': {'name': 'CMB', 'long': 'Cerebral microbleeds', 'color': '#ff3b5c', 'ref': 'swi'},
 }
 IMAGE_NAMES = {'t1': 'T1', 'flair': 'FLAIR', 'swi': 'SWI'}
-COMPARE_COLOR = '#ff4fd8'  # overlay of the other map (a rater or another tool)
+COMPARE_COLOR = '#ffd60a'  # overlay of the other map (a rater or another tool)
 ASSET_FILES = ('niivue.umd.js', 'NIIVUE_LICENSE.txt', 'report.css', 'subject.js', 'index.js')
 
 

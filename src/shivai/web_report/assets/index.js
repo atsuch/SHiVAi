@@ -20,6 +20,11 @@
   }
   // Comparison decisions (subject pages, comparison tab)
   const C = D.compare || null;
+  if (C) {
+    // FP in the marker's colour, FN in the other map's (as on the subject pages)
+    if (D.markers[C.marker]) document.documentElement.style.setProperty('--cmp-s', D.markers[C.marker].color);
+    document.documentElement.style.setProperty('--cmp-o', C.color);
+  }
   function reviewed(s) {
     if (!C || !s.compare) return -1;
     try {
@@ -37,7 +42,7 @@
     cols.push({ key: `${m}.total_mm3`, label: 'mm³', num: true, marker: m });
   });
   if (C) {
-    [['TP', 'Found by both'], ['FP', 'SHiVAi only'], ['FN', `${C.name} only`]].forEach(([k, t]) => cols.push({ key: `cmp.${k}`, label: k, num: true, cmp: true, title: t }));
+    [['TP', 'Found by both'], ['FP', 'SHiVAi only'], ['FN', `${C.name} only`]].forEach(([k, t]) => cols.push({ key: `cmp.${k}`, label: k, num: true, cmp: true, title: t, cls: `cls-${k}` }));
     cols.push({ key: 'cmp.reviewed', label: 'Reviewed', num: true, cmp: true, title: 'Items reviewed on the subject page (in this browser)' });
   }
   cols.push({ key: 'failed_qc', label: 'QC' }, { key: 'review', label: 'Review' }, { key: 'pdf', label: 'PDF' });
@@ -46,7 +51,7 @@
     + markers.map((m) => `<th class="group" colspan="2" style="--gc:${D.markers[m].color}" title="${esc(D.markers[m].long)}">${esc(D.markers[m].name)}</th>`).join('')
     + (C ? `<th class="group" colspan="4" style="--gc:${C.color}">${esc(D.markers[C.marker] ? D.markers[C.marker].name : C.marker)} vs ${esc(C.name)}</th>` : '')
     + '<th colspan="3"></th></tr>';
-  $('subject-head').innerHTML = groupRow + '<tr>' + cols.map((c) => `<th data-key="${c.key}"${c.num ? ' class="num"' : ''}${c.title ? ` title="${esc(c.title)}"` : ''}>${c.label}</th>`).join('') + '</tr>';
+  $('subject-head').innerHTML = groupRow + '<tr>' + cols.map((c) => `<th data-key="${c.key}"${c.num || c.cls ? ` class="${[c.num ? 'num' : '', c.cls ? `cls-head ${c.cls}` : ''].join(' ').trim()}"` : ''}${c.title ? ` title="${esc(c.title)}"` : ''}>${c.label}</th>`).join('') + '</tr>';
 
   function value(s, key) {
     if (key.startsWith('cmp.')) {

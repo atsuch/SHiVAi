@@ -360,7 +360,7 @@ def test_build_report_compare(tmp_path, capsys):
                      '--compare_labels', str(tmp_path / 'manual' / '{sub}_lac.nii.gz'), '--compare_name', 'Rater A']) == 0
     html = (out / 'index.html').read_text()
     data = json.loads(re.search(r'window\.SHIVA_INDEX = (.*);</script>', html).group(1))
-    assert data['compare'] == {'marker': 'wmh', 'name': 'Rater A', 'color': '#ff4fd8'}
+    assert data['compare'] == {'marker': 'wmh', 'name': 'Rater A', 'color': '#ffd60a'}
     s1, s2 = data['subjects']
     assert s1['compare'] == {'TP': 2, 'FP': 1, 'FN': 1, 'n': 4} and s2['compare'] is None
     subj, vols = decode_data_js(out / 'subjects' / 'sub-01' / 'data.js')

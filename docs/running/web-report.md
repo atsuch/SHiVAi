@@ -152,10 +152,12 @@ other map as the reference, each item is:
 - **FN**: found by the other map only.
 
 **The subject page** opens on the comparison tab (e.g. *Lacunes vs Rater A*), with the other map as
-an extra overlay (pink). Selecting an item moves the viewers to it; the zoomed view shows the
-item's SHiVAi cluster filled in the marker's colour and the other map's cluster as a pink outline
-(other clusters nearby are faint). The overlay checkboxes at the top show or hide each map, in the
-zoomed view too. Filter by class (e.g. *Differences*) or to the items not reviewed yet, and
+an extra overlay (yellow). Selecting an item moves the viewers to it; the zoomed view shows the
+item's SHiVAi cluster filled in the marker's colour and the other map's cluster outlined in yellow,
+with a faint yellow fill where only the other map has it (other clusters nearby are faint). In the
+list and on the index page, *FP* (SHiVAi only) is marked in the marker's colour and *FN* (other
+map only) in yellow. The overlay checkboxes at the top show or hide each map, in the zoomed view
+too. Filter by class (e.g. *Differences*) or to the items not reviewed yet, and
 answer the last column (*True lacune?*, *True WMH?*, …) with **✓** or **✗** for each item: in
 the list, `y` and `n` answer and go to the next item, `u` clears the answer, the arrows move.
 

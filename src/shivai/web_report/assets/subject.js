@@ -378,9 +378,8 @@
     // the zoomed view shows only the selected cluster's marker, with the same opacity and toggle
     const z = state.zoom;
     if (z && z.item) {
-      [CMP.marker, 'cmp'].forEach((k) => {
-        if (z.markerIdx[k] !== undefined) z.nv.setOpacity(z.markerIdx[k], state.visible[k] ? state.opacity : 0);
-      });
+      // redrawn: the other map's fill depends on whether SHiVAi's cluster is shown
+      updateZoomCompare(z.item, { keepView: true });
     } else if (z && z.marker && z.markerIdx[z.marker] !== undefined) {
       z.nv.setOpacity(z.markerIdx[z.marker], state.visible[z.marker] ? state.opacity : 0);
     }
@@ -1152,6 +1151,9 @@
   const oToItem = new Map();
   const CMP_KEY = CMP ? `shiva_web_report:${S.results || ''}:${S.subject_id}:compare:${CMP.marker}:${CMP.name}` : '';
   if (CMP) {
+    // FP badges in the marker's colour, FN in the other map's
+    document.documentElement.style.setProperty('--cmp-s', S.markers[CMP.marker].color);
+    if (S.markers.cmp) document.documentElement.style.setProperty('--cmp-o', S.markers.cmp.color);
     CMP.items.forEach((it) => {
       it.shivai.forEach((l) => sToItem.set(l, it));
       it.other.forEach((l) => oToItem.set(l, it));
@@ -1260,7 +1262,7 @@
     updateZoomCompare(it);
   }
 
-  // Zoomed view of an item: its SHiVAi-only voxels yellow, shared voxels white, other-only magenta
+  // Zoomed view of an item: SHiVAi's cluster filled in the marker colour, the other map's outlined in its own
   function updateZoomCompare(it, { keepView = false } = {}) {
     const z = state.zoom;
     const m = CMP.marker;
@@ -1271,7 +1273,9 @@
     Object.values(z.markerIdx).forEach((i) => { z.nv.volumes[i].opacity = 0; });
     // SHiVAi's clusters filled in the marker colour, the other map's as an outline in its own colour
     // (so both show where they overlap), each with its overlay toggle
-    [[m, sLab, new Set(it.shivai), false], ['cmp', oLab, new Set(it.other), true]].forEach(([key, lab, set, ring]) => {
+    const sSet = new Set(it.shivai);
+    const showS = !!state.visible[m];
+    [[m, sLab, sSet, false], ['cmp', oLab, new Set(it.other), true]].forEach(([key, lab, set, ring]) => {
       const i = z.markerIdx[key];
       if (i === undefined) return;
       const vol = z.nv.volumes[i];
@@ -1289,7 +1293,8 @@
         const edge = x === 0 || y === 0 || zz === 0 || x === nx - 1 || y === ny - 1 || zz === nz - 1
           || lab[k - 1] !== v || lab[k + 1] !== v || lab[k - nx] !== v || lab[k + nx] !== v
           || lab[k - nxy] !== v || lab[k + nxy] !== v;
-        img[k] = edge ? 3 : 2;
+        // inside, leave SHiVAi's cluster uncovered so it shows (NiiVue would paint over it)
+        img[k] = edge ? 3 : (showS && sSet.has(sLab[k]) ? 0 : 2);
       }
       vol.cal_min = 0; vol.cal_max = ring ? 3 : 2;
       vol.opacity = state.visible[key] ? state.opacity : 0;
@@ -1300,11 +1305,11 @@
     z.marker = m;
     z.row = null;
     z.item = it;
+    if (keepView) { z.nv.drawScene(); return; }
     const ref = S.markers[m].ref;
     const bgKey = z.bgIdx[ref] !== undefined ? ref : Object.keys(z.bgIdx)[0];
     $('zoom-bg').value = bgKey;
     zoomBackground(bgKey);
-    if (keepView) { z.nv.drawScene(); return; }
     const ext = Math.max(...it.extent_mm, 1);
     const { centre: c, fov } = extents(z.nv);
     const zoom = Math.min(8, Math.max(1.5, fov / Math.max(28, 3 * ext)));
@@ -1443,7 +1448,7 @@
     b.dataset.marker = '__cmp';
     b.className = 'cmp-tab';
     b.setAttribute('role', 'tab');
-    b.innerHTML = `<span class="swatch" style="background:${S.markers.cmp ? S.markers.cmp.color : '#ff4fd8'}"></span> `
+    b.innerHTML = `<span class="swatch" style="background:${S.markers.cmp ? S.markers.cmp.color : '#ffd60a'}"></span> `
       + `${S.markers[CMP.marker].name} vs ${escapeHtml(CMP.name)} <span class="muted count">${CMP.items.length}</span>`;
     b.title = `Compare SHiVAi's ${S.markers[CMP.marker].long.toLowerCase()} with ${CMP.name}, cluster by cluster`;
     b.addEventListener('click', () => setCompareTab({ fromClick: true }));
