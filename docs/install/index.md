@@ -3,12 +3,12 @@
 SHiVAi needs TensorFlow, CUDA, ANTs and several other tools. Containers bundle all of them; the routes
 below differ in how much runs inside a container.
 
-| Route | Best for | Parallel steps | You install |
+| Route | Best for | Parallel processing | You install |
 | --- | --- | --- | --- |
-| [**Apptainer, fully contained**](apptainer.md) | Getting started, a single workstation | No | Apptainer, Python + `pyyaml` |
-| [**Docker, fully contained**](docker.md) | Machines where you have Docker rights | No | Docker, Python + `pyyaml` |
-| [**Mixed approach**](mixed.md) (recommended for studies) | HPC clusters, large datasets, SLURM | Yes | SHiVAi Python package + Apptainer or Docker |
-| [**Python only**](pip.md) | Development; full control | Yes | Everything: TensorFlow, CUDA, ANTs, dcm2niix, Graphviz, … |
+| [**Apptainer, fully contained**](apptainer.md) | Getting started, a single workstation | One machine only (`MultiProc`) | Apptainer, Python + `pyyaml` |
+| [**Docker, fully contained**](docker.md) | Machines where you have Docker rights | One machine only (`MultiProc`) | Docker, Python + `pyyaml` |
+| [**Mixed approach**](mixed.md) (recommended for studies) | HPC clusters, large datasets, SLURM | One machine or a cluster (SLURM) | SHiVAi Python package + Apptainer or Docker |
+| [**Python only**](pip.md) | Development; full control | One machine or a cluster (SLURM) | Everything: TensorFlow, CUDA, ANTs, dcm2niix, Graphviz, … |
 
 ```mermaid
 flowchart LR

@@ -1,10 +1,34 @@
 # Parallel runs and SLURM
 
 SHiVAi is built on [Nipype](https://nipype.readthedocs.io/), which can run independent steps (for
-example different participants) at the same time. This needs the [mixed](../install/mixed.md) or
-[Python-only](../install/pip.md) route; `run_shiva.py` runs steps one after another.
+example different participants) at the same time. The default plugin, `Linear`, runs them one after
+another; `--run_plugin` chooses another.
 
-## SLURM
+| Route | Parallel on one machine | Cluster jobs (SLURM) |
+| --- | --- | --- |
+| Fully contained (`run_shiva.py`) | Yes, `--run_plugin MultiProc` | No |
+| Mixed approach, Python only (`shiva`) | Yes, `--run_plugin MultiProc` | Yes, `--run_plugin SLURM` |
+
+## Fully contained runs (`run_shiva.py`)
+
+`run_shiva.py` starts **one** container and runs the whole workflow inside it, passing `--run_plugin`
+(and `--run_plugin_args`) on to Nipype there. With `--run_plugin MultiProc`, several participants are
+processed in parallel within that container, on the machine where you launched it:
+
+```bash
+python3 run_shiva.py --in ~/myShivaiProject/MyDataset --out ~/myShivaiProject/shiva_results \
+    --input_type standard --prediction PVS2 WMH --config ~/myShivaiProject/config.yml \
+    --run_plugin MultiProc --use_cpu
+```
+
+`MultiProc` has shown problems with predictions on the GPU, hence `--use_cpu` (see
+[below](#other-schedulers-and-local-parallelism)); limit the number of parallel processes with
+`--run_plugin_args`, for example a YAML file containing `n_procs: 8`. SLURM cannot be used from inside
+the container, which has no access to the scheduler: to spread participants over cluster nodes, use
+the [mixed approach](../install/mixed.md).
+
+## Mixed approach and Python only: SLURM
+
 
 ```bash
 shiva \

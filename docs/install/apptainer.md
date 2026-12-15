@@ -1,7 +1,9 @@
 # Apptainer (fully contained)
 
 Everything SHiVAi needs runs inside one Apptainer image. You only need Apptainer, the image, a small
-launcher script and Python with `pyyaml`. Steps run one after another (no parallel processing).
+launcher script and Python with `pyyaml`. By default steps run one after another; they can run in
+parallel on the same machine (see [Parallel runs](../running/hpc.md#fully-contained-runs-run_shivapy)), but not
+as cluster jobs.
 
 ## Requirements
 

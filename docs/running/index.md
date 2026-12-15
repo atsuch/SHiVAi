@@ -19,7 +19,8 @@ python3 run_shiva.py \
     --config ~/myShivaiProject/config.yml
 ```
 
-`python3 run_shiva.py --help` lists its options, a subset of `shiva`'s. With SynthSeg, the
+`python3 run_shiva.py --help` lists its options, a subset of `shiva`'s. The workflow runs in one
+container, one step after another unless you add `--run_plugin MultiProc`. With SynthSeg, the
 parcellation runs first in its own container, then the main pipeline.
 
 ## With the Python package (`shiva`)
@@ -63,7 +64,8 @@ For the [mixed](../install/mixed.md) and [Python-only](../install/pip.md) routes
 | `--prereg_flair` | FLAIR already aligned with the T1 |
 | `--enable_affine_reset` | Repair corrupted NIfTI orientation headers ([FAQ](../faq.md#corrupted-affine-error)) |
 | `--remove_intermediates` / `--keep_all` | Save disk space, or keep every intermediate file |
-| `--run_plugin SLURM` | Run steps as cluster jobs ([details](hpc.md)) |
+| `--run_plugin MultiProc` | Process participants in parallel on this machine ([details](hpc.md)) |
+| `--run_plugin SLURM` | Run steps as cluster jobs; `shiva` only, not `run_shiva.py` ([details](hpc.md)) |
 | `--girder_upload` | Also upload results to a Girder server ([details](girder.md)) |
 
 ## Where to go next
