@@ -46,7 +46,9 @@ Use SHiVAi itself for studies.
 
 ## Versions
 
-SHiVAi-rs **0.1.0** (tagged on 26 November 2026) runs these SHiVA models, converted from the files that
+SHiVAi-rs **0.1.0** was released on 26 November 2026. SHiVAi's release at that date was
+**v0.6.4** (17 November 2026; nothing affecting the pipeline changed in between), so SHiVAi-rs 0.1.0
+follows SHiVAi v0.6.4's default configuration. It runs these SHiVA models, converted from the files that
 `shiva_download` fetches and pinned by checksum in its
 [`models.json`](https://github.com/neurolabusc/SHiVAi-rs/blob/main/models.json):
 
@@ -66,11 +68,15 @@ These are the same versions that SHiVAi itself downloads today (`shiva_download`
 and CMB v5, which SHiVAi-rs does not use). When a SHiVA model is updated, SHiVAi-rs needs newly
 converted weights: updates are coordinated with its maintainer.
 
+The brain mask is SHiVAi's own: the SHiVA brain-mask model in two passes, as with SHiVAi's default
+`--brain_seg shiva`, not a tool from elsewhere. The one step done differently is the FLAIR-to-T1
+registration (niimath instead of ANTs), which explains the small WMH differences.
+
 !!! note "For the SHiVAi team"
-    SHiVAi-rs does not yet record which SHiVAi release its preprocessing was checked against
-    (its reference script imports the installed `shivai` package). To agree with its maintainer: a
-    pinned SHiVAi version in `models.json` or the README, and how future model updates (the new
-    lacune model first) will be converted and re-pinned.
+    The SHiVAi version above is inferred from the release dates; SHiVAi-rs does not record it
+    itself. To agree with its maintainer: stating the SHiVAi version in SHiVAi-rs's README or
+    `models.json`, and how future model updates (the new lacune model first) will be converted and
+    re-pinned.
 
 ## Citing it and describing it in your methods
 
@@ -84,7 +90,7 @@ the results records the version, models and settings of each run):
 
 > Markers of cerebral small vessel disease were segmented with SHiVAi-rs (version 0.1.0;
 > https://github.com/neurolabusc/SHiVAi-rs), a reimplementation of the default pipeline of SHiVAi
-> that runs the SHiVA deep-learning models [in a web browser (WebAssembly and WebGPU) / from the
+> (version 0.6.4) that runs the SHiVA deep-learning models [in a web browser (WebAssembly and WebGPU) / from the
 > command line]. A brain mask was computed with the SHiVA brain-mask model in two passes. The
 > T1-weighted image was resampled to 1 mm isotropic voxels, defaced, cropped to 160 × 214 × 176
 > voxels around the brain and normalised to its 99th intensity percentile within the brain mask.
