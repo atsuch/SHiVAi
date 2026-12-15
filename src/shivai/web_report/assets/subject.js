@@ -140,14 +140,18 @@
 
   // ---------- NiiVue helpers ----------
   function addColormaps(nv) {
-    // comparison zoom (cal 0-4): 1 = other clusters (grey), 2 = SHiVAi only (yellow),
-    // 3 = both (white), 4 = the other map only (magenta)
-    nv.addColormap('shiva_cmp', {
-      R: [0, 0, 150, 150, 255, 255, 255, 255, 255, 255], G: [0, 0, 150, 150, 230, 230, 255, 255, 79, 79],
-      B: [0, 0, 150, 150, 0, 0, 255, 255, 216, 216], A: [0, 0, 110, 110, 255, 255, 255, 255, 255, 255],
-      I: [0, 31, 32, 95, 96, 159, 160, 223, 224, 255],
-    });
     markerKeys.forEach((m) => {
+      // comparison zoom (cal 0-2), in the overlay colour: 1 = other clusters (faint), 2 = the selected item
+      const [cr, cg, cb] = hexToRgb(S.markers[m].color);
+      nv.addColormap(`shiva_item_${m}`, {
+        R: [0, 0, cr, cr, cr, cr], G: [0, 0, cg, cg, cg, cg], B: [0, 0, cb, cb, cb, cb],
+        A: [0, 0, 70, 70, 255, 255], I: [0, 63, 64, 191, 192, 255],
+      });
+      // the same as a ring (cal 0-3): 1 = other clusters, 2 = inside the item (faint), 3 = its edge
+      nv.addColormap(`shiva_ring_${m}`, {
+        R: [0, 0, cr, cr, cr, cr, cr, cr], G: [0, 0, cg, cg, cg, cg, cg, cg], B: [0, 0, cb, cb, cb, cb, cb, cb],
+        A: [0, 0, 70, 70, 70, 70, 255, 255], I: [0, 42, 43, 127, 128, 212, 213, 255],
+      });
       const [r, g, b] = hexToRgb(S.markers[m].color);
       nv.addColormap(`shiva_${m}`, { R: [0, r, r], G: [0, g, g], B: [0, b, b], A: [0, 255, 255], I: [0, 1, 255] });
       // highlight map (cal 0-3): 1 = other clusters (dim), 2 = selected cluster (yellow),
@@ -373,7 +377,11 @@
     });
     // the zoomed view shows only the selected cluster's marker, with the same opacity and toggle
     const z = state.zoom;
-    if (z && z.marker && z.markerIdx[z.marker] !== undefined) {
+    if (z && z.item) {
+      [CMP.marker, 'cmp'].forEach((k) => {
+        if (z.markerIdx[k] !== undefined) z.nv.setOpacity(z.markerIdx[k], state.visible[k] ? state.opacity : 0);
+      });
+    } else if (z && z.marker && z.markerIdx[z.marker] !== undefined) {
       z.nv.setOpacity(z.markerIdx[z.marker], state.visible[z.marker] ? state.opacity : 0);
     }
   }
@@ -1138,6 +1146,7 @@
   // with the other map as the reference. The reviewer says, item by item, whether it is a lesion;
   // the refined label is the other map, plus the SHiVAi-only lesions, minus what is not a lesion.
   const CMP = S.compare || null;
+  const LESION = { pvs: 'PVS', wmh: 'WMH', lac: 'lacune', cmb: 'microbleed' };
   const cmpState = { active: false, sel: null, rows: [], sortKey: null, sortDir: 1, dec: {}, stale: false, sig: '' };
   const sToItem = new Map();
   const oToItem = new Map();
@@ -1155,6 +1164,7 @@
       else if (saved) cmpState.stale = true;
     } catch (err) { /* storage unavailable */ }
     $('f-class-fn').textContent = `${CMP.name} only (FN)`;
+    $('dec-head').textContent = `True ${LESION[CMP.marker]}?`;
     $('cmp-other-head').textContent = CMP.name;
   }
   const CLASS_TITLE = CMP ? {
@@ -1164,9 +1174,10 @@
   } : {};
   function decisionTips(cls) {
     const n = CMP.name;
-    if (cls === 'FP') return { lesion: `Lesion missed by ${n}: add SHiVAi's cluster to the refined label (y)`, not: 'Not a lesion: SHiVAi false positive, left out (n)' };
-    if (cls === 'FN') return { lesion: `Lesion missed by SHiVAi: keep it (y)`, not: `Not a lesion: remove it from the refined ${n} label (n)` };
-    return { lesion: 'Lesion: keep it (y)', not: `Not a lesion: remove it from the refined ${n} label (n)` };
+    const l = LESION[CMP.marker];
+    if (cls === 'FP') return { lesion: `True ${l}, missed by ${n}: add SHiVAi's cluster to the refined label (y)`, not: `Not a ${l}: SHiVAi false positive, left out (n)` };
+    if (cls === 'FN') return { lesion: `True ${l}, missed by SHiVAi: keep it (y)`, not: `Not a ${l}: remove it from the refined ${n} label (n)` };
+    return { lesion: `True ${l}: keep it (y)`, not: `Not a ${l}: remove it from the refined ${n} label (n)` };
   }
   function storeDecisions() {
     try {
@@ -1237,9 +1248,11 @@
     renderCompareRows();
     const tr = document.querySelector(`#compare-rows tr[data-item="${label}"]`);
     if (tr && scroll) tr.scrollIntoView({ block: 'nearest' });
-    const what = [it.shivai.length ? `SHiVAi #${it.shivai.join(', #')}` : '', it.other.length ? `${CMP.name} #${it.other.join(', #')}` : ''].filter(Boolean).join(' · ');
+    const sw = (key) => `<span class="swatch" style="background:${S.markers[key].color}"></span>`;
+    const what = [it.shivai.length ? `${sw(CMP.marker)} SHiVAi #${it.shivai.join(', #')}` : '',
+      it.other.length ? `${sw('cmp')} ${escapeHtml(CMP.name)} #${it.other.join(', #')}` : ''].filter(Boolean).join(' · ');
     $('zoom-title').innerHTML = `<span class="clsbadge cls-${it.cls}" title="${escapeHtml(CLASS_TITLE[it.cls])}">${it.cls}</span> `
-      + `<b>${S.markers[CMP.marker].name} item ${it.label}</b> · ${escapeHtml(what)} · ${fmt(it.volume_mm3)} mm³`;
+      + `<b>${S.markers[CMP.marker].name} item ${it.label}</b> · ${what} · ${fmt(it.volume_mm3)} mm³`;
     if (!hasImages) return;
     const sp = spaceOf(CMP.marker);
     if (state.space !== sp) await setSpace(sp);
@@ -1255,22 +1268,35 @@
     const sLab = state.base[m];
     const oLab = state.base.cmp;
     if (!sLab || !oLab) return;
-    const sSet = new Set(it.shivai);
-    const oSet = new Set(it.other);
     Object.values(z.markerIdx).forEach((i) => { z.nv.volumes[i].opacity = 0; });
-    const vol = z.nv.volumes[z.markerIdx[m]];
-    const img = vol.img;
-    for (let k = 0; k < img.length; k++) {
-      const a = sLab[k];
-      const b = oLab[k];
-      if (!a && !b) { img[k] = 0; continue; }
-      const inA = a > 0 && sSet.has(a);
-      const inB = b > 0 && oSet.has(b);
-      img[k] = inA && inB ? 3 : (inA ? 2 : (inB ? 4 : 1));
-    }
-    vol.cal_min = 0; vol.cal_max = 4;
-    vol.opacity = (state.visible[m] || state.visible.cmp) ? state.opacity : 0;
-    if (vol.colormap !== 'shiva_cmp') z.nv.setColormap(vol.id, 'shiva_cmp');
+    // SHiVAi's clusters filled in the marker colour, the other map's as an outline in its own colour
+    // (so both show where they overlap), each with its overlay toggle
+    [[m, sLab, new Set(it.shivai), false], ['cmp', oLab, new Set(it.other), true]].forEach(([key, lab, set, ring]) => {
+      const i = z.markerIdx[key];
+      if (i === undefined) return;
+      const vol = z.nv.volumes[i];
+      const img = vol.img;
+      const [nx, ny, nz] = state.geom[key].dims;
+      const nxy = nx * ny;
+      for (let k = 0; k < img.length; k++) {
+        const v = lab[k];
+        if (!(v > 0)) { img[k] = 0; continue; }
+        if (!set.has(v)) { img[k] = 1; continue; }
+        if (!ring) { img[k] = 2; continue; }
+        const x = k % nx;
+        const y = Math.floor(k / nx) % ny;
+        const zz = Math.floor(k / nxy);
+        const edge = x === 0 || y === 0 || zz === 0 || x === nx - 1 || y === ny - 1 || zz === nz - 1
+          || lab[k - 1] !== v || lab[k + 1] !== v || lab[k - nx] !== v || lab[k + nx] !== v
+          || lab[k - nxy] !== v || lab[k + nxy] !== v;
+        img[k] = edge ? 3 : 2;
+      }
+      vol.cal_min = 0; vol.cal_max = ring ? 3 : 2;
+      vol.opacity = state.visible[key] ? state.opacity : 0;
+      const cmap = `shiva_${ring ? 'ring' : 'item'}_${key}`;
+      if (vol.colormap !== cmap) z.nv.setColormap(vol.id, cmap);
+    });
+    z.nv.updateGLVolume();
     z.marker = m;
     z.row = null;
     z.item = it;

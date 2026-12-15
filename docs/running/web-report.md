@@ -152,11 +152,12 @@ other map as the reference, each item is:
 - **FN**: found by the other map only.
 
 **The subject page** opens on the comparison tab (e.g. *Lacunes vs Rater A*), with the other map as
-an extra overlay (magenta). Selecting an item moves the viewers to it; the zoomed view shows
-SHiVAi-only voxels in yellow, voxels of both in white and other-only voxels in magenta. Filter
-by class (e.g. *Differences*) or to the items not reviewed yet, and answer **✓ lesion** or
-**✗ not a lesion** for each item: in the list, `y` and `n` answer and go to the next item, `u`
-clears the answer, the arrows move.
+an extra overlay (pink). Selecting an item moves the viewers to it; the zoomed view shows the
+item's SHiVAi cluster filled in the marker's colour and the other map's cluster as a pink outline
+(other clusters nearby are faint). The overlay checkboxes at the top show or hide each map, in the
+zoomed view too. Filter by class (e.g. *Differences*) or to the items not reviewed yet, and
+answer the last column (*True lacune?*, *True WMH?*, …) with **✓** or **✗** for each item: in
+the list, `y` and `n` answer and go to the next item, `u` clears the answer, the arrows move.
 
 **Results**, from the buttons below the list:
 
