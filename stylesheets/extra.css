@@ -1,0 +1,34 @@
+/* Keep option names on one line in reference tables */
+.md-typeset table:not([class]) td:first-child code { white-space: nowrap; }
+
+/* "Help me choose" questionnaire (install page) */
+#route-wizard { margin: 1em 0; }
+#route-wizard .wz-question { font-weight: 700; font-size: 1.05em; }
+#route-wizard .wz-options { display: flex; flex-direction: column; gap: .5em; align-items: stretch; max-width: 40em; }
+#route-wizard .md-button.wz-option { text-align: left; margin: 0; }
+#route-wizard .wz-progress { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .6em; }
+#route-wizard .wz-chip {
+  border: 1px solid var(--md-default-fg-color--lighter); border-radius: 1em; padding: .1em .7em;
+  font-size: .8em; cursor: pointer; background: var(--md-code-bg-color); color: var(--md-default-fg-color);
+}
+#route-wizard .wz-chip:hover { border-color: var(--md-accent-fg-color); }
+#route-wizard .wz-restart { margin-top: 1em; }
+#route-wizard pre code { white-space: pre-wrap; }
+
+/* SLURM script generator (Parallel runs and SLURM page) */
+#sbatch-generator fieldset { border: 1px solid var(--md-default-fg-color--lightest); border-radius: .2rem; margin: 0 0 1em; padding: .5em 1em .8em; }
+#sbatch-generator legend { font-weight: 700; padding: 0 .3em; }
+#sbatch-generator .sg-row { display: grid; grid-template-columns: minmax(12em, 22em) 1fr; gap: .2em 1em; align-items: center; margin: .35em 0; }
+#sbatch-generator .sg-row[hidden] { display: none; }
+#sbatch-generator .sg-check { grid-template-columns: auto 1fr; justify-content: start; }
+#sbatch-generator input[type=text], #sbatch-generator select {
+  font: inherit; font-size: .85em; padding: .25em .4em; width: 100%; box-sizing: border-box;
+  border: 1px solid var(--md-default-fg-color--lighter); border-radius: .2rem;
+  background: var(--md-default-bg-color); color: var(--md-default-fg-color);
+}
+#sbatch-generator .sg-file { margin: 1em 0; }
+#sbatch-generator .sg-bar { display: flex; align-items: center; gap: .6em; }
+#sbatch-generator .sg-bar strong { flex: 1; font-family: var(--md-code-font-family); }
+#sbatch-generator .md-button.sg-small { font-size: .7em; padding: .2em .9em; margin: 0; }
+#sbatch-generator pre { margin-top: .4em; }
+@media (max-width: 45em) { #sbatch-generator .sg-row { grid-template-columns: 1fr; } }
