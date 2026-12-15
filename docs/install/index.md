@@ -81,6 +81,7 @@ Three things decide the best route:
 [hpc array](../running/hpc.md#slurm-array-one-participant-per-task){#wz-hpc-array}
 [hpc two stage](../running/hpc.md#two-stage-arrays-preprocess-on-cpu-predict-on-gpu){#wz-hpc-two-stage}
 [hpc merge](../running/hpc.md#merging-results-from-several-calls){#wz-hpc-merge}
+[hpc generator](../running/hpc.md#generate-your-slurm-array-scripts){#wz-hpc-generator}
 [outputs](../outputs.md){#wz-outputs}
 </div>
 

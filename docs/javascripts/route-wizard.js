@@ -93,9 +93,16 @@
     return li;
   }
 
-  function step(title, href, detail) {
+  /* A step linking to a page; links open in a new tab so the recommendation stays here. */
+  function step(title, href, detail, query) {
     const li = el("li");
-    li.append(el("a", { href: link(href), text: title }));
+    let url = link(href);
+    if (query) {
+      const u = new URL(url, location.href);
+      u.search = new URLSearchParams(query).toString();
+      url = u.href;
+    }
+    li.append(el("a", { href: url, text: title, target: "_blank", rel: "noopener" }));
     if (detail) li.append(document.createTextNode(": " + detail));
     return li;
   }
@@ -174,10 +181,12 @@
       command = `shiva ${common} --brain_seg ${brainSeg} --config /path/to/config.yml --containerized_nodes --run_plugin SLURM${cpuOpt}` +
         (large ? " --sub_list batch_00" : "");
     } else if (route === "array") {
-      steps.push(step("Submit the SLURM array", "hpc-array"));
+      steps.push(step("How the SLURM array works", "hpc-array"));
+      steps.push(step("Generate your SLURM script", "hpc-generator", "prefilled with your answers", { mode: cpu ? "cpu" : "gpu", seg: a.region }));
       command = `python3 run_shiva.py ${common.replace("/path/to/results", "/path/to/results/${SUB}")} --sub_names \${SUB} --brain_seg ${brainSeg} --config /path/to/config.yml${cpuOpt}`;
     } else {
-      steps.push(step("Submit the two arrays", "hpc-two-stage"));
+      steps.push(step("How the two arrays work", "hpc-two-stage"));
+      steps.push(step("Generate your two SLURM scripts", "hpc-generator", "prefilled with your answers", { mode: "two", seg: a.region }));
       const ss = brainSeg === "synthseg" ? "synthseg_cpu" : brainSeg;
       command = `# stage 1 (CPU)\npython3 run_shiva.py ${common.replace("/path/to/results", "/path/to/preproc/${SUB}")} --sub_names \${SUB} --brain_seg ${ss} --config /path/to/config.yml --preproc_only\n` +
         `# stage 2 (GPU)\npython3 run_shiva.py ${common.replace("/path/to/results", "/path/to/results/${SUB}")} --sub_names \${SUB} --brain_seg ${ss} --config /path/to/config.yml --use_prev_preproc --prev_results /path/to/preproc/\${SUB}/results`;
@@ -242,7 +251,7 @@
         const box = el("div", { class: "admonition success wz-result" });
         box.append(el("p", { class: "admonition-title", text: "Recommended: " + r.title }));
         box.append(el("p", { text: r.why }));
-        box.append(el("p", { text: "Follow these pages in order:" }));
+        box.append(el("p", { text: "Follow these pages in order (each opens in a new tab):" }));
         box.append(el("ol", {}, r.steps));
         if (r.command) {
           box.append(el("p", { text: "Your run will look like this:" }));

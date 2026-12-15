@@ -109,7 +109,8 @@ python3 run_shiva.py \
     --config /path/to/config.yml
 ```
 
-Adjust the resources to your cluster and markers; use `--use_cpu` (and no `--gres`) on CPU-only
+To get this script filled in for your data and cluster, use the
+[script generator](#generate-your-slurm-array-scripts) below. Adjust the resources to your cluster and markers; use `--use_cpu` (and no `--gres`) on CPU-only
 nodes. Each task loads the container and models again, which costs little next to preprocessing.
 
 !!! warning "One output folder per call"
@@ -144,6 +145,17 @@ participant's prediction starts as soon as its preprocessing has succeeded. Keep
 !!! note
     This combines options that `run_shiva.py` supports (`--preproc_only`, `--use_prev_preproc`,
     `--prev_results`) but has not yet been tested end to end as two arrays.
+
+### Generate your SLURM array scripts
+
+Fill in what you know; anything left blank appears in the script as a placeholder marked `TODO`,
+listed above the script. The script changes as you type: copy or download it when ready.
+`run_shiva.py` reads NIfTI only: convert DICOM first (for example with
+[dcm2niix](https://github.com/rordenlab/dcm2niix)).
+
+<div id="sbatch-generator" markdown>
+*The script generator needs JavaScript. Adapt the [example script](#slurm-array-one-participant-per-task) by hand instead.*
+</div>
 
 ### Merging results from several calls
 
