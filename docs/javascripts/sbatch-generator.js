@@ -8,8 +8,8 @@
   "use strict";
 
   const FIELDS = {
-    pvs: { label: "Perivascular spaces", type: "select", value: "PVS2",
-      options: [["", "None"], ["PVS", "PVS (T1 only)"], ["PVS2", "PVS2 (T1 + FLAIR)"]] },
+    pvs: { label: "Perivascular spaces", type: "select", value: "PVS",
+      options: [["", "None"], ["PVS", "PVS (T1 only, recommended)"], ["PVS2", "PVS2 (T1 + FLAIR)"]] },
     wmh: { label: "White matter hyperintensities (WMH, T1 + FLAIR)", type: "checkbox", value: true },
     cmb: { label: "Cerebral microbleeds (CMB, SWI)", type: "checkbox", value: false },
     lac: { label: "Lacunes (LAC, T1 + FLAIR)", type: "checkbox", value: false },
@@ -118,7 +118,7 @@
         `    --out "${opts.outVar}/$SUB" \\`,
         `    --input_type ${v.layout} \\`,
         '    --sub_names "$SUB" \\',
-        `    --prediction ${preds.join(" ") || "PVS2   # TODO: markers"} \\`,
+        `    --prediction ${preds.join(" ") || "PVS   # TODO: markers"} \\`,
         `    --brain_seg ${seg} \\`];
       if (seg === "custom" && (v.lut || "").trim()) lines.push(`    --custom_LUT "${q(v.lut.trim())}" \\`);
       if (opts.cpu) lines.push("    --use_cpu \\", '    --ai_threads "$SLURM_CPUS_PER_TASK" \\');

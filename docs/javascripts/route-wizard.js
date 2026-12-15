@@ -167,7 +167,7 @@
     steps.push(step("Download the models and write the configuration file", "models"));
     steps.push(step("Arrange your images", "inputs", brainSeg === "fs_precomp" ? "with the aparc+aseg files" : null));
 
-    const common = "--in /path/to/dataset --out /path/to/results --input_type BIDS --prediction PVS2 WMH";
+    const common = "--in /path/to/dataset --out /path/to/results --input_type BIDS --prediction PVS WMH";
     const cpuOpt = cpu ? " --use_cpu" : "";
     if (route === "contained") {
       steps.push(step("Run SHiVAi", "run-contained"));

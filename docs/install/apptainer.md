@@ -45,7 +45,7 @@ as cluster jobs.
         -m all -o ~/myShivaiProject/shivai_models
     ```
 
-    Replace `all` with only the models you need, e.g. `-m PVS2 WMH brainmask`.
+    Replace `all` with only the models you need, e.g. `-m PVS WMH brainmask`.
     See [Models and configuration](models-config.md).
 
 4. **Prepare the configuration file.**

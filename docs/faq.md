@@ -44,8 +44,9 @@ Use the v4 PVS models (SHiVAi 0.5.9 or later; `shiva_download` gets them by defa
 
 ## Which `--prediction` should I use for PVS?
 
-`PVS2` (T1 + FLAIR) when you have a FLAIR, `PVS` (T1 only) otherwise. `all` uses `PVS2`; write
-`all PVS` to use the T1-only model instead.
+`PVS` (T1 only, model v5), even when you have a FLAIR: the current T1 + FLAIR model (`PVS2`, v4) has
+not shown an added advantage over it. `all` uses `PVS2`; write `all PVS` to use the T1-only model
+instead.
 
 ## Can I run without a GPU?
 

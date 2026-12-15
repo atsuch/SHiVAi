@@ -17,7 +17,7 @@ processed in parallel within that container, on the machine where you launched i
 
 ```bash
 python3 run_shiva.py --in ~/myShivaiProject/MyDataset --out ~/myShivaiProject/shiva_results \
-    --input_type standard --prediction PVS2 WMH --config ~/myShivaiProject/config.yml \
+    --input_type standard --prediction PVS WMH --config ~/myShivaiProject/config.yml \
     --run_plugin MultiProc --use_cpu
 ```
 
@@ -35,7 +35,7 @@ shiva \
     --in ~/myShivaiProject/BIDS_dataset \
     --out ~/myShivaiProject/shiva_results \
     --input_type BIDS \
-    --prediction PVS2 WMH \
+    --prediction PVS WMH \
     --brain_seg fs_precomp \
     --config ~/myShivaiProject/config.yml \
     --containerized_nodes \
@@ -67,7 +67,7 @@ output folder:
 split -l 200 -d all_subjects.txt batch_      # batch_00, batch_01, ...
 for b in batch_*; do
     shiva --in ~/myShivaiProject/BIDS_dataset --out ~/myShivaiProject/shiva_runs/${b} \
-        --input_type BIDS --prediction PVS2 WMH --brain_seg synthseg \
+        --input_type BIDS --prediction PVS WMH --brain_seg synthseg \
         --config ~/myShivaiProject/config.yml --containerized_nodes \
         --run_plugin SLURM --sub_list ${b}
 done
@@ -104,7 +104,7 @@ python3 run_shiva.py \
     --out /path/to/shiva_runs/${SUB} \
     --input_type BIDS \
     --sub_names ${SUB} \
-    --prediction PVS2 WMH \
+    --prediction PVS WMH \
     --brain_seg synthseg \
     --config /path/to/config.yml
 ```
@@ -127,12 +127,12 @@ array on GPU nodes, re-using the preprocessing.
 ```bash
 # Stage 1, CPU nodes: preprocessing only
 python3 run_shiva.py --in /path/to/BIDS_dataset --out /path/to/preproc/${SUB} \
-    --input_type BIDS --sub_names ${SUB} --prediction PVS2 WMH \
+    --input_type BIDS --sub_names ${SUB} --prediction PVS WMH \
     --brain_seg synthseg_cpu --config /path/to/config.yml --preproc_only
 
 # Stage 2, GPU nodes: predictions and post-processing
 python3 run_shiva.py --in /path/to/BIDS_dataset --out /path/to/shiva_runs/${SUB} \
-    --input_type BIDS --sub_names ${SUB} --prediction PVS2 WMH \
+    --input_type BIDS --sub_names ${SUB} --prediction PVS WMH \
     --brain_seg synthseg_cpu --config /path/to/config.yml \
     --use_prev_preproc --prev_results /path/to/preproc/${SUB}/results
 ```

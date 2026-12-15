@@ -12,7 +12,7 @@ by brain region and writes tables, label maps, quality control and a PDF report 
 
 | Marker | Scans needed | `--prediction` |
 | --- | --- | --- |
-| Perivascular spaces (PVS) | T1 (or T1 + FLAIR) | `PVS` (`PVS2`) |
+| Perivascular spaces (PVS) | T1 (recommended; or T1 + FLAIR) | `PVS` (`PVS2`) |
 | White matter hyperintensities (WMH) | T1 + FLAIR | `WMH` |
 | Cerebral microbleeds (CMB) | SWI (or T2*-GRE) | `CMB` |
 | Lacunes | T1 + FLAIR | `LAC` |

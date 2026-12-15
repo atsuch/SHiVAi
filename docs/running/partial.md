@@ -21,7 +21,7 @@ earlier run (or its parent).
 
 ```bash
 shiva --in ~/myShivaiProject/MyDataset --out ~/myShivaiProject/preproc_run \
-    --input_type standard --prediction PVS2 WMH --brain_seg synthseg \
+    --input_type standard --prediction PVS WMH --brain_seg synthseg \
     --config ~/myShivaiProject/config.yml --preproc_only
 ```
 
@@ -32,7 +32,7 @@ checked. Results go to `results/shiva_preproc`.
 
 ```bash
 shiva --in ~/myShivaiProject/MyDataset --out ~/myShivaiProject/new_predictions \
-    --prediction PVS2 WMH --brain_seg synthseg \
+    --prediction PVS WMH --brain_seg synthseg \
     --config ~/myShivaiProject/config.yml \
     --use_prev_preproc --prev_results ~/myShivaiProject/preproc_run/results
 ```
@@ -44,7 +44,7 @@ output folder and stops.
 
 ```bash
 shiva --in ~/myShivaiProject/MyDataset --out ~/myShivaiProject/reprocessed \
-    --prediction PVS2 WMH --brain_seg synthseg \
+    --prediction PVS WMH --brain_seg synthseg \
     --config ~/myShivaiProject/config.yml \
     --postproc_only --prev_results ~/myShivaiProject/first_run/results
 ```

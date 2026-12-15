@@ -15,12 +15,12 @@ The trained SHiVA models are distributed separately from the code. Download only
 
 === "With the Python package"
     ```bash
-    shiva_download -m PVS2 WMH brainmask -o ~/myShivaiProject/shivai_models
+    shiva_download -m PVS WMH brainmask -o ~/myShivaiProject/shivai_models
     ```
 === "With a container only"
     ```bash
     python3 download_models.py --apptainer ~/myShivaiProject/shivai.sif \
-        -m PVS2 WMH brainmask -o ~/myShivaiProject/shivai_models
+        -m PVS WMH brainmask -o ~/myShivaiProject/shivai_models
     # or: --docker vnozais/shivai:latest
     ```
     [`download_models.py`](https://github.com/pboutinaud/SHiVAi/blob/main/apptainer/download_models.py)
@@ -31,7 +31,7 @@ Versions that `shiva_download` currently offers (the latest is chosen by default
 | Model | Versions | Repository |
 | --- | --- | --- |
 | `PVS` (T1-PVS) | V4, **V5** | [SHIVA_PVS](https://github.com/pboutinaud/SHIVA_PVS) |
-| `PVS2` (T1.FLAIR-PVS) | **V4** | [SHIVA_PVS](https://github.com/pboutinaud/SHIVA_PVS) |
+| `PVS2` (T1.FLAIR-PVS) | **V4** (no added advantage over PVS V5 so far) | [SHIVA_PVS](https://github.com/pboutinaud/SHIVA_PVS) |
 | `WMH` (T1.FLAIR-WMH) | V2, **V5** | [SHIVA_WMH](https://github.com/pboutinaud/SHIVA_WMH) |
 | `CMB` (SWI-CMB) | V2, **V5** | [SHIVA_CMB](https://github.com/pboutinaud/SHIVA_CMB) |
 | `LAC` (T1.FLAIR-LAC) | **V0** (early beta) | [SHIVA_LAC](https://github.com/pboutinaud/SHIVA_LAC) |

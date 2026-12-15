@@ -33,7 +33,7 @@ For the [mixed](../install/mixed.md) and [Python-only](../install/pip.md) routes
         --in ~/myShivaiProject/BIDS_dataset \
         --out ~/myShivaiProject/shiva_results \
         --input_type BIDS \
-        --prediction PVS2 WMH \
+        --prediction PVS WMH \
         --brain_seg synthseg \
         --config ~/myShivaiProject/config.yml \
         --containerized_nodes
@@ -47,7 +47,7 @@ For the [mixed](../install/mixed.md) and [Python-only](../install/pip.md) routes
         --in ~/myShivaiProject/BIDS_dataset \
         --out ~/myShivaiProject/shiva_results \
         --input_type BIDS \
-        --prediction PVS2 WMH \
+        --prediction PVS WMH \
         --brain_seg synthseg \
         --config ~/myShivaiProject/config.yml
     ```

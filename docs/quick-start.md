@@ -2,7 +2,20 @@
 
 This page takes the shortest route: the **fully contained Apptainer** set-up, PVS and WMH on a T1 +
 FLAIR dataset. Everything goes in one project folder, `~/myShivaiProject` here.
-For other routes see [Install](install/index.md).
+
+!!! tip "Not sure this route suits you?"
+    The best way to install SHiVAi depends on how many participants you have, whether you work on a
+    workstation or a cluster, what you are allowed to install there, and which GPUs you can use.
+    **[Choosing a route](install/index.md#choosing-a-route)** helps you decide:
+
+    - **Help me choose**: a few questions (dataset size, workstation or cluster, GPUs, containers,
+      region-wise results) lead to the pages to follow, in order, and an example command.
+    - **Overview** and **By type of cluster**: the same advice as a flowchart and a table.
+    - For large datasets on a SLURM cluster, a
+      [script generator](running/hpc.md#generate-your-slurm-array-scripts) writes the array job
+      for you.
+    - Just want to see what SHiVAi finds on one scan? [Try it in your browser](browser.md), with
+      nothing to install.
 
 !!! info "Before you start"
     - A Linux machine (or WSL on Windows), ideally with an NVIDIA GPU.
@@ -26,7 +39,7 @@ curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/main/apptainer/down
 
 ```bash
 python3 download_models.py --apptainer ~/myShivaiProject/shivai.sif \
-    -m PVS2 WMH brainmask -o ~/myShivaiProject/shivai_models
+    -m PVS WMH brainmask -o ~/myShivaiProject/shivai_models
 ```
 
 This also writes `shivai_models/auto_config.yml` with the model paths filled in.
@@ -67,7 +80,7 @@ python3 run_shiva.py \
     --in ~/myShivaiProject/data \
     --out ~/myShivaiProject/results_run1 \
     --input_type standard \
-    --prediction PVS2 WMH \
+    --prediction PVS WMH \
     --config ~/myShivaiProject/config.yml
 ```
 

@@ -30,7 +30,7 @@ directly, steps can run **in parallel**, for example as SLURM jobs on a cluster.
 3. **Download the models**:
 
     ```bash
-    shiva_download -m PVS2 WMH brainmask -o ~/myShivaiProject/shivai_models
+    shiva_download -m PVS WMH brainmask -o ~/myShivaiProject/shivai_models
     ```
 
 4. **Prepare the configuration file**:
