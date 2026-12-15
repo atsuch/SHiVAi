@@ -78,9 +78,15 @@ Run the batches one after another, or at the same time if your cluster allows it
 
 ### SLURM array: one participant per task
 
-When only the containers are available (no SHiVAi Python package), submit `run_shiva.py` as a SLURM
-array: each task runs one participant in its own container. A participant that fails does not stop
-the others, and rerunning it means resubmitting only that task.
+When only the containers are available (no SHiVAi Python package on the cluster), submit
+`run_shiva.py` as a SLURM array, whatever the size of the dataset: each task runs one participant in
+its own container. A participant that fails does not stop the others, and rerunning it means
+resubmitting only that task.
+
+Compared with the mixed approach, each task holds its GPU for the whole participant, although only the
+predictions use it, and the group tables and population QC must be [combined
+afterwards](#merging-results-from-several-calls). On a cluster without GPUs, or with plenty of them,
+that costs little; where GPUs are scarce, use [two arrays](#two-stage-arrays-preprocess-on-cpu-predict-on-gpu).
 
 ```bash
 #!/bin/bash
@@ -111,6 +117,34 @@ nodes. Each task loads the container and models again, which costs little next t
     Never let calls that run at the same time share an `--out` folder. SHiVAi **appends** to existing
     group tables in `results_summary/`, and simultaneous appends can lose rows; Nipype's working
     folders would also be shared.
+
+### Two-stage arrays: preprocess on CPU, predict on GPU
+
+Where GPUs are few or shared, split each participant's run in two: preprocessing (registration,
+brain masks, SynthSeg on CPU) as an array on CPU nodes, then predictions and post-processing as an
+array on GPU nodes, re-using the preprocessing.
+
+```bash
+# Stage 1, CPU nodes: preprocessing only
+python3 run_shiva.py --in /path/to/BIDS_dataset --out /path/to/preproc/${SUB} \
+    --input_type BIDS --sub_names ${SUB} --prediction PVS2 WMH \
+    --brain_seg synthseg_cpu --config /path/to/config.yml --preproc_only
+
+# Stage 2, GPU nodes: predictions and post-processing
+python3 run_shiva.py --in /path/to/BIDS_dataset --out /path/to/shiva_runs/${SUB} \
+    --input_type BIDS --sub_names ${SUB} --prediction PVS2 WMH \
+    --brain_seg synthseg_cpu --config /path/to/config.yml \
+    --use_prev_preproc --prev_results /path/to/preproc/${SUB}/results
+```
+
+Put each stage in its own array script (stage 1 without `--gres`, stage 2 with `--gres=gpu:1`) and
+start stage 2 after stage 1 with `sbatch --dependency=aftercorr:<stage 1 job ID> stage2.sh`, so each
+participant's prediction starts as soon as its preprocessing has succeeded. Keep the same
+`--prediction`, `--brain_seg` and `--replace_*` options in both stages ([Partial re-runs](partial.md)).
+
+!!! note
+    This combines options that `run_shiva.py` supports (`--preproc_only`, `--use_prev_preproc`,
+    `--prev_results`) but has not yet been tested end to end as two arrays.
 
 ### Merging results from several calls
 

@@ -5,48 +5,65 @@ below differ in how much runs inside a container.
 
 | Route | Best for | Parallel processing | You install |
 | --- | --- | --- | --- |
-| [**Apptainer, fully contained**](apptainer.md) | Getting started, a single workstation | One machine only (`MultiProc`) | Apptainer, Python + `pyyaml` |
-| [**Docker, fully contained**](docker.md) | Machines where you have Docker rights | One machine only (`MultiProc`) | Docker, Python + `pyyaml` |
-| [**Mixed approach**](mixed.md) (recommended for studies) | HPC clusters, large datasets, SLURM | One machine or a cluster (SLURM) | SHiVAi Python package + Apptainer or Docker |
-| [**Python only**](pip.md) | Development; full control | One machine or a cluster (SLURM) | Everything: TensorFlow, CUDA, ANTs, dcm2niix, Graphviz, … |
+| [**Apptainer, fully contained**](apptainer.md) | Workstations; clusters where you can only use containers | One machine (`MultiProc`), or a cluster as a [SLURM array](../running/hpc.md#slurm-array-one-participant-per-task) | Apptainer, Python + `pyyaml` |
+| [**Docker, fully contained**](docker.md) | Machines where you have Docker rights | One machine (`MultiProc`) | Docker, Python + `pyyaml` |
+| [**Mixed approach**](mixed.md) | Clusters where you can install a Python package | One machine, or a cluster with the SLURM plugin | SHiVAi Python package + Apptainer or Docker |
+| [**Python only**](pip.md) | Development; full control | One machine, or a cluster with the SLURM plugin | Everything: TensorFlow, CUDA, ANTs, dcm2niix, Graphviz, … |
 
-## Which route for your dataset?
+## Choosing a route
 
-The number of scans matters as much as your computer. A single SHiVAi call (one Nipype workflow) works
-well for up to a few hundred participants. Beyond about a thousand, a single call becomes impractical,
-however it is run: split the dataset.
+Three things decide the best route:
+
+1. **How many participants.** One SHiVAi call (one Nipype workflow) works well for up to a few
+   hundred participants. With more than about a thousand, a single call becomes impractical: it is
+   slow to build, its controlling process must keep running for days, and it is hard to restart
+   after failures. Split the dataset into several calls.
+2. **What you can install.** On a cluster, the [mixed approach](mixed.md) needs the SHiVAi Python
+   package in an environment there. If you can only use containers, `run_shiva.py` still uses a
+   cluster when you submit it as a SLURM array, one participant per task.
+3. **How efficiently it uses your cluster.** With the mixed approach, SHiVAi submits every step as
+   its own job, so a GPU is requested **only for the model predictions**; preprocessing runs on CPU
+   jobs. It also produces the group tables and the population QC in one place. An array task holds
+   its GPU for a whole participant, mostly idle during preprocessing, and the group tables and QC
+   must be [combined afterwards](../running/hpc.md#merging-results-from-several-calls).
 
 ```mermaid
 flowchart LR
   N{How many<br>participants?}
   N -- "one, to try it out" --> B["Browser (SHiVAi-rs)<br>PVS, WMH, lacunes only"]
-  N -- "up to ~200" --> W{Where?}
-  W -- workstation --> C["Fully contained<br>Apptainer or Docker<br>one run_shiva.py call"]
-  W -- cluster --> M["Mixed approach<br>one shiva call<br>with the SLURM plugin"]
-  N -- "~200 to 1000" --> M2["Mixed approach on a cluster<br>one call, or a few batches"]
-  N -- "more than ~1000" --> L["Split the dataset<br>batches with the mixed approach,<br>or a SLURM array of run_shiva.py"]
+  N -- "a few hundred,<br>on a workstation" --> C["Fully contained<br>one run_shiva.py call"]
+  N -- "cluster-sized" --> P{Python package<br>installable on<br>the cluster?}
+  P -- yes --> M["Mixed approach<br>SLURM plugin<br>(batches above ~1000)"]
+  P -- "no, containers only" --> G{GPUs on<br>the cluster?}
+  G -- none --> A0["SLURM array of run_shiva.py<br>on CPU (use_cpu option)"]
+  G -- "few, shared" --> A1["Two SLURM arrays:<br>preprocess on CPU,<br>then predict on GPU"]
+  G -- plenty --> A2["SLURM array of run_shiva.py<br>one GPU per task"]
 ```
 
-| Participants | Recommended | Why |
-| --- | --- | --- |
-| One, to try it out | [Browser](../browser.md) (no install) | Nothing to install; no CMB |
-| Up to ~200 | [Fully contained](apptainer.md) on a workstation, or [mixed](mixed.md) on a cluster | One call; `--run_plugin MultiProc` or `SLURM` speeds it up |
-| ~200 to 1000 | [Mixed approach](mixed.md) with `--run_plugin SLURM` | Participants run as parallel cluster jobs; batches make reruns easier |
-| More than ~1000 | Batches of a few hundred (`--sub_list`), or a [SLURM array](../running/hpc.md#slurm-array-one-participant-per-task) of `run_shiva.py` | One very large Nipype workflow is slow to build, must keep running for days and is hard to restart after failures |
+### By type of cluster
 
-These limits are rough: they depend on your cluster, scans and markers. Whatever the size, give each
-call its own `--out` folder and [merge the group tables](../running/hpc.md#merging-results-from-several-calls)
-afterwards.
+| Cluster | Python package installable (mixed approach) | Containers only (`run_shiva.py` as a SLURM array) |
+| --- | --- | --- |
+| **No GPU** | SLURM plugin with `--use_cpu`: every step on CPU jobs | Array with `--use_cpu`: as efficient, since there is no GPU to hold idle |
+| **Few or shared GPUs** | **Best fit**: SLURM plugin requests a GPU only for predictions | [Two arrays](../running/hpc.md#two-stage-arrays-preprocess-on-cpu-predict-on-gpu): `--preproc_only` on CPU nodes, then `--use_prev_preproc` on GPU nodes |
+| **Plenty of GPUs** | SLURM plugin, or an array: both work well | Array with one GPU per task: the simplest |
+
+Without GPUs, choose CPU options for every step: `--use_cpu`, and `--brain_seg shiva` (CPU by default)
+or `synthseg_cpu`. Predictions are much slower on CPU, and the help for `--use_cpu` warns that some
+models may not support it: try one participant first.
+
+These limits are rough: they depend on your cluster, scans and markers. Whatever the route, give each
+call its own `--out` folder; see [Parallel runs and SLURM](../running/hpc.md) for commands.
 
 ## Apptainer, Docker or Python?
 
+On a workstation, or for the containers used by the other routes:
+
 ```mermaid
 flowchart LR
-  Q1{Cluster, and you can<br>install a Python package?} -- yes --> M[Mixed approach]
-  Q1 -- no --> Q2{Apptainer available?}
-  Q2 -- yes --> A[Apptainer, fully contained]
+  Q2{Apptainer available?} -- yes --> A[Apptainer]
   Q2 -- no --> Q3{Docker available?}
-  Q3 -- yes --> D[Docker, fully contained]
+  Q3 -- yes --> D[Docker]
   Q3 -- no --> P[Python only]
 ```
 
