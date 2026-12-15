@@ -1,2 +1,16 @@
 /* Keep option names on one line in reference tables */
 .md-typeset table:not([class]) td:first-child code { white-space: nowrap; }
+
+/* "Help me choose" questionnaire (install page) */
+#route-wizard { margin: 1em 0; }
+#route-wizard .wz-question { font-weight: 700; font-size: 1.05em; }
+#route-wizard .wz-options { display: flex; flex-direction: column; gap: .5em; align-items: stretch; max-width: 40em; }
+#route-wizard .md-button.wz-option { text-align: left; margin: 0; }
+#route-wizard .wz-progress { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .6em; }
+#route-wizard .wz-chip {
+  border: 1px solid var(--md-default-fg-color--lighter); border-radius: 1em; padding: .1em .7em;
+  font-size: .8em; cursor: pointer; background: var(--md-code-bg-color); color: var(--md-default-fg-color);
+}
+#route-wizard .wz-chip:hover { border-color: var(--md-accent-fg-color); }
+#route-wizard .wz-restart { margin-top: 1em; }
+#route-wizard pre code { white-space: pre-wrap; }

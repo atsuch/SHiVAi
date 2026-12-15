@@ -27,33 +27,62 @@ Three things decide the best route:
    its GPU for a whole participant, mostly idle during preprocessing, and the group tables and QC
    must be [combined afterwards](../running/hpc.md#merging-results-from-several-calls).
 
-```mermaid
-flowchart LR
-  N{How many<br>participants?}
-  N -- "one, to try it out" --> B["Browser (SHiVAi-rs)<br>PVS, WMH, lacunes only"]
-  N -- "a few hundred,<br>on a workstation" --> C["Fully contained<br>one run_shiva.py call"]
-  N -- "cluster-sized" --> P{Python package<br>installable on<br>the cluster?}
-  P -- yes --> M["Mixed approach<br>SLURM plugin<br>(batches above ~1000)"]
-  P -- "no, containers only" --> G{GPUs on<br>the cluster?}
-  G -- none --> A0["SLURM array of run_shiva.py<br>on CPU (use_cpu option)"]
-  G -- "few, shared" --> A1["Two SLURM arrays:<br>preprocess on CPU,<br>then predict on GPU"]
-  G -- plenty --> A2["SLURM array of run_shiva.py<br>one GPU per task"]
-```
+=== "Help me choose"
 
-### By type of cluster
+    Answer a few questions to get the pages to follow, in order, and an example command.
 
-| Cluster | Python package installable (mixed approach) | Containers only (`run_shiva.py` as a SLURM array) |
-| --- | --- | --- |
-| **No GPU** | SLURM plugin with `--use_cpu`: every step on CPU jobs | Array with `--use_cpu`: as efficient, since there is no GPU to hold idle |
-| **Few or shared GPUs** | **Best fit**: SLURM plugin requests a GPU only for predictions | [Two arrays](../running/hpc.md#two-stage-arrays-preprocess-on-cpu-predict-on-gpu): `--preproc_only` on CPU nodes, then `--use_prev_preproc` on GPU nodes |
-| **Plenty of GPUs** | SLURM plugin, or an array: both work well | Array with one GPU per task: the simplest |
+    <div id="route-wizard" markdown>
+    *This questionnaire needs JavaScript. Use the **Overview** and **By type of cluster** tabs instead.*
+    </div>
 
-Without GPUs, choose CPU options for every step: `--use_cpu`, and `--brain_seg shiva` (CPU by default)
-or `synthseg_cpu`. Predictions are much slower on CPU, and the help for `--use_cpu` warns that some
-models may not support it: try one participant first.
+=== "Overview"
 
-These limits are rough: they depend on your cluster, scans and markers. Whatever the route, give each
-call its own `--out` folder; see [Parallel runs and SLURM](../running/hpc.md) for commands.
+    ```mermaid
+    flowchart LR
+      N{How many<br>participants?}
+      N -- "one, to try it out" --> B["Browser (SHiVAi-rs)<br>PVS, WMH, lacunes only"]
+      N -- "a few hundred,<br>on a workstation" --> C["Fully contained<br>one run_shiva.py call"]
+      N -- "cluster-sized" --> P{Python package<br>installable on<br>the cluster?}
+      P -- yes --> M["Mixed approach<br>SLURM plugin<br>(batches above ~1000)"]
+      P -- "no, containers only" --> G{GPUs on<br>the cluster?}
+      G -- none --> A0["SLURM array of run_shiva.py<br>on CPU (use_cpu option)"]
+      G -- "few, shared" --> A1["Two SLURM arrays:<br>preprocess on CPU,<br>then predict on GPU"]
+      G -- plenty --> A2["SLURM array of run_shiva.py<br>one GPU per task"]
+    ```
+
+=== "By type of cluster"
+
+    | Cluster | Python package installable (mixed approach) | Containers only (`run_shiva.py` as a SLURM array) |
+    | --- | --- | --- |
+    | **No GPU** | SLURM plugin with `--use_cpu`: every step on CPU jobs | Array with `--use_cpu`: as efficient, since there is no GPU to hold idle |
+    | **Few or shared GPUs** | **Best fit**: SLURM plugin requests a GPU only for predictions | [Two arrays](../running/hpc.md#two-stage-arrays-preprocess-on-cpu-predict-on-gpu): `--preproc_only` on CPU nodes, then `--use_prev_preproc` on GPU nodes |
+    | **Plenty of GPUs** | SLURM plugin, or an array: both work well | Array with one GPU per task: the simplest |
+
+    Without GPUs, choose CPU options for every step: `--use_cpu`, and `--brain_seg shiva` (CPU by default)
+    or `synthseg_cpu`. Predictions are much slower on CPU, and the help for `--use_cpu` warns that some
+    models may not support it: try one participant first.
+
+    These limits are rough: they depend on your cluster, scans and markers. Whatever the route, give each
+    call its own `--out` folder; see [Parallel runs and SLURM](../running/hpc.md) for commands.
+
+<div class="wz-links" hidden markdown>
+[browser](../browser.md){#wz-browser}
+[apptainer](apptainer.md#steps){#wz-apptainer}
+[docker](docker.md#steps){#wz-docker}
+[mixed](mixed.md#steps){#wz-mixed}
+[pip](pip.md){#wz-pip}
+[synthseg](#optional-synthseg-parcellation){#wz-synthseg}
+[models](models-config.md){#wz-models}
+[inputs](../inputs.md){#wz-inputs}
+[run contained](../running/index.md#fully-contained-run_shivapy){#wz-run-contained}
+[run package](../running/index.md#with-the-python-package-shiva){#wz-run-package}
+[hpc mixed](../running/hpc.md#mixed-approach-and-python-only-slurm){#wz-hpc-mixed}
+[hpc batches](../running/hpc.md#batches){#wz-hpc-batches}
+[hpc array](../running/hpc.md#slurm-array-one-participant-per-task){#wz-hpc-array}
+[hpc two stage](../running/hpc.md#two-stage-arrays-preprocess-on-cpu-predict-on-gpu){#wz-hpc-two-stage}
+[hpc merge](../running/hpc.md#merging-results-from-several-calls){#wz-hpc-merge}
+[outputs](../outputs.md){#wz-outputs}
+</div>
 
 ## Apptainer, Docker or Python?
 

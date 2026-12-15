@@ -1,4 +1,4 @@
-# Mixed approach (recommended for studies)
+# Mixed approach
 
 The SHiVAi Python package runs locally and organises the work, while the steps that need TensorFlow,
 CUDA, ANTs or other tools run inside the SHiVAi container. Because the package drives the workflow

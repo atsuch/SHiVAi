@@ -56,8 +56,7 @@ SHiVAi comes with SLURM settings used at GIN. To adapt them to your cluster, giv
 One SHiVAi call builds a single Nipype workflow for all selected participants. Up to a few hundred
 participants this works well. With more than about a thousand, one call becomes impractical: the
 workflow is slow to build, the controlling process must keep running for days, and a failure is hard
-to recover from. Split the dataset instead (see also [Which route for your
-dataset?](../install/index.md#which-route-for-your-dataset)).
+to recover from. Split the dataset instead (see also [Choosing a route](../install/index.md#choosing-a-route)).
 
 ### Batches
 

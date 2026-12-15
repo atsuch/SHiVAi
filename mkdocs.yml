@@ -36,6 +36,12 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
+extra_javascript:
+  - javascripts/route-wizard.js
+
+validation:
+  anchors: warn
+
 hooks:
   - docs_hooks/cli_reference.py
 
