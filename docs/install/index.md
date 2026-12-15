@@ -10,9 +10,39 @@ below differ in how much runs inside a container.
 | [**Mixed approach**](mixed.md) (recommended for studies) | HPC clusters, large datasets, SLURM | One machine or a cluster (SLURM) | SHiVAi Python package + Apptainer or Docker |
 | [**Python only**](pip.md) | Development; full control | One machine or a cluster (SLURM) | Everything: TensorFlow, CUDA, ANTs, dcm2niix, Graphviz, … |
 
+## Which route for your dataset?
+
+The number of scans matters as much as your computer. A single SHiVAi call (one Nipype workflow) works
+well for up to a few hundred participants. Beyond about a thousand, a single call becomes impractical,
+however it is run: split the dataset.
+
 ```mermaid
 flowchart LR
-  Q1{Many participants or<br>an HPC cluster?} -- yes --> M[Mixed approach]
+  N{How many<br>participants?}
+  N -- "one, to try it out" --> B["Browser (SHiVAi-rs)<br>PVS, WMH, lacunes only"]
+  N -- "up to ~200" --> W{Where?}
+  W -- workstation --> C["Fully contained<br>Apptainer or Docker<br>one run_shiva.py call"]
+  W -- cluster --> M["Mixed approach<br>one shiva call<br>with the SLURM plugin"]
+  N -- "~200 to 1000" --> M2["Mixed approach on a cluster<br>one call, or a few batches"]
+  N -- "more than ~1000" --> L["Split the dataset<br>batches with the mixed approach,<br>or a SLURM array of run_shiva.py"]
+```
+
+| Participants | Recommended | Why |
+| --- | --- | --- |
+| One, to try it out | [Browser](../browser.md) (no install) | Nothing to install; no CMB |
+| Up to ~200 | [Fully contained](apptainer.md) on a workstation, or [mixed](mixed.md) on a cluster | One call; `--run_plugin MultiProc` or `SLURM` speeds it up |
+| ~200 to 1000 | [Mixed approach](mixed.md) with `--run_plugin SLURM` | Participants run as parallel cluster jobs; batches make reruns easier |
+| More than ~1000 | Batches of a few hundred (`--sub_list`), or a [SLURM array](../running/hpc.md#slurm-array-one-participant-per-task) of `run_shiva.py` | One very large Nipype workflow is slow to build, must keep running for days and is hard to restart after failures |
+
+These limits are rough: they depend on your cluster, scans and markers. Whatever the size, give each
+call its own `--out` folder and [merge the group tables](../running/hpc.md#merging-results-from-several-calls)
+afterwards.
+
+## Apptainer, Docker or Python?
+
+```mermaid
+flowchart LR
+  Q1{Cluster, and you can<br>install a Python package?} -- yes --> M[Mixed approach]
   Q1 -- no --> Q2{Apptainer available?}
   Q2 -- yes --> A[Apptainer, fully contained]
   Q2 -- no --> Q3{Docker available?}
