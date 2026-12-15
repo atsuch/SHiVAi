@@ -4,7 +4,7 @@ site_url: https://pboutinaud.github.io/SHiVAi/
 repo_url: https://github.com/pboutinaud/SHiVAi
 repo_name: pboutinaud/SHiVAi
 edit_uri: edit/main/docs/
-copyright: SHiVAi © Fealinx and GIN (Univ. Bordeaux, CNRS, CEA) · AGPL-3.0-or-later
+copyright: SHiVAi © DV Group (formerly Fealinx) and GIN (Univ. Bordeaux, CNRS, CEA), developed within RHU-SHIVA · AGPL-3.0-or-later
 
 theme:
   name: material

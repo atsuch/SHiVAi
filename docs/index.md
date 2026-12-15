@@ -4,8 +4,12 @@
 It prepares your images, runs the SHiVA deep-learning models, cleans up and counts what they find,
 and writes per-participant tables, images and a PDF report.
 
-It is developed by [Fealinx](http://www.fealinx-biomedical.com/en/) and the
+<img src="assets/logo_shiva.png" align="right" width="90" alt="RHU-SHIVA logo">
+
+SHiVAi was developed within the [RHU-SHIVA](https://rhu-shiva.com/en/) project (ANR-18-RHUS-0002),
+whose logo it carries, by **DV Group** (formerly Fealinx) and the
 [GIN](https://www.gin.cnrs.fr/en/) laboratory (Univ. Bordeaux, CNRS, CEA).
+This documentation describes SHiVAi **<!-- shivai-version -->**.
 
 <div class="grid cards" markdown>
 

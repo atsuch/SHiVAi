@@ -1,4 +1,4 @@
-"""MkDocs hook: render the `shiva` command-line options from the real parser.
+"""MkDocs hook: render the `shiva` command-line options from the real parser, and the version.
 
 Any page containing the marker `<!-- shiva-cli-options -->` gets it replaced by
 tables built from `shivai.utils.parsing.shivaParser()`, so the reference never
@@ -7,6 +7,7 @@ module imports at top level (pandas) are stubbed when not installed.
 """
 import argparse
 import html
+import re
 import sys
 import types
 from pathlib import Path
@@ -79,7 +80,19 @@ def _render():
     return "\n".join(out)
 
 
+VERSION_MARKER = "<!-- shivai-version -->"
+
+
+def _version():
+    """SHiVAi's version, read from src/shivai/__init__.py without importing it."""
+    text = (SRC / "shivai" / "__init__.py").read_text()
+    match = re.search(r"__version__\s*=\s*['\"]([^'\"]+)['\"]", text)
+    return match.group(1) if match else "unknown"
+
+
 def on_page_markdown(markdown, page, **kwargs):
     if MARKER in markdown:
         markdown = markdown.replace(MARKER, _render())
+    if VERSION_MARKER in markdown:
+        markdown = markdown.replace(VERSION_MARKER, _version())
     return markdown
