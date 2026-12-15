@@ -117,6 +117,60 @@ reload, and the **Review** column of the index page lists them), but not in the 
 another computer or browser shows the report as it was built. Save the cleaned maps to keep the
 review. The counts and volumes on the index page are those of the original maps.
 
+## Comparing with a rater or another tool
+
+To refine manual labels (for example a training set) or to combine SHiVAi with another tool, the
+report can compare SHiVAi's clusters of one marker with another label map, cluster by cluster, and
+let a reviewer decide on every difference. The other markers are shown as usual.
+
+```bash
+shiva_web_report --results /myProject/shiva_results/results --out /myProject/lac_review \
+    --compare_marker lac --compare_name "Rater A" \
+    --compare_labels "/myProject/manual/{sub}/{ses}/{sub}_{ses}_lacunes.nii.gz"
+```
+
+| Option | Meaning |
+|---|---|
+| `--compare_marker` | The marker to compare: `pvs`, `wmh`, `lac` or `cmb` |
+| `--compare_labels` | Path of each subject's other map. `{sub}` and `{ses}` are replaced by the subject and session (`sub-01`, `ses-1`; `{ses}` is empty without sessions), `{subject}` by the SHiVAi id (`sub-01/ses-1`). A `*` is allowed if it matches one file |
+| `--compare_name` | Name shown for the other map (default `Rater`) |
+| `--min_overlap` | Voxels two clusters must share to count as the same lesion (default 1) |
+| `--compare_threshold` | Voxels above this value are lesion (default 0.5: works for binary, labelled and probability maps) |
+
+**Space.** The other map must be in the space of the subject's T1: either SHiVAi's preprocessed T1
+(same grid: used as is) or the original T1 (resampled onto SHiVAi's grid through the image
+affines, nearest neighbour; the subject page then shows a warning, check that the overlays line
+up). A label drawn on another image, such as the original FLAIR, must be registered to the T1 first.
+
+**Matching.** Clusters are 26-connected components, as in SHiVAi. A SHiVAi cluster and a cluster of
+the other map that share at least `--min_overlap` voxels are the same lesion; clusters linked by
+such overlaps form one *item*, so a lesion the two maps cut differently counts once. With the
+other map as the reference, each item is:
+
+- **TP**: found by both;
+- **FP**: found by SHiVAi only;
+- **FN**: found by the other map only.
+
+**The subject page** opens on the comparison tab (e.g. *Lacunes vs Rater A*), with the other map as
+an extra overlay (magenta). Selecting an item moves the viewers to it; the zoomed view shows
+SHiVAi-only voxels in yellow, voxels of both in white and other-only voxels in magenta. Filter
+by class (e.g. *Differences*) or to the items not reviewed yet, and answer **✓ lesion** or
+**✗ not a lesion** for each item: in the list, `y` and `n` answer and go to the next item, `u`
+clears the answer, the arrows move.
+
+**Results**, from the buttons below the list:
+
+- **Save refined *name* label**: the other map with the SHiVAi-only items answered *lesion*
+  added and the items answered *not a lesion* removed (binary `.nii.gz`, on SHiVAi's grid).
+  Unanswered items stay as in the other map.
+- **Decisions CSV**: one row per item (class, clusters of each map, volumes, Dice, position,
+  decision, and whether it is in the refined label), to keep with the refined label or to measure
+  the agreement before and after review.
+
+The index page adds the number of TP, FP and FN items per subject and how many were reviewed.
+Answers are remembered by the browser like the removals and splits, and are dropped if the report
+is rebuilt with a different comparison (other file, overlap rule or result).
+
 ## Size and sharing
 
 The images are stored with the pages, as compressed 8-bit copies for display (labels are stored

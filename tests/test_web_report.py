@@ -15,6 +15,7 @@ import pytest
 from shivai.scripts.web_report import main as cli_main
 from shivai.web_report.build import build_report, encode_intensity, encode_labels
 from shivai.web_report.clusters import cluster_table, summarise
+from shivai.web_report.compare import compare_marker, match_clusters, resolve_path
 from shivai.web_report.discover import discover_subjects, find_results_dir
 
 SHAPE = (20, 24, 18)
@@ -283,3 +284,113 @@ def test_discover_follows_symlinked_subject_folders(tmp_path):
 @pytest.mark.parametrize('name', ['subject.js', 'index.js'])
 def test_javascript_syntax(name):
     subprocess.run(['node', '--check', str(ASSETS / name)], check=True)
+
+
+# ---------------------------------------------------------------- comparison with another map
+def _rater():
+    """A 'rater' map for _labels(): part of cluster 1, all of 3, misses 2, adds one lesion."""
+    r = np.zeros(SHAPE, np.uint8)
+    r[3:6, 3:6, 4:6] = 1          # overlaps cluster 1 (2 x 3 x 2 = 12 voxels shared), 18 voxels
+    r[14:18, 15, 8] = 1           # part of cluster 3
+    r[14, 15:19, 8] = 1
+    r[5:7, 18:20, 14:16] = 1      # only the rater: 8 voxels
+    return r
+
+
+def test_match_clusters_groups_overlaps():
+    s = np.zeros((10, 10, 3), np.int32)
+    o = np.zeros((10, 10, 3), np.int32)
+    s[1:3, 1, 1] = 1
+    s[5:7, 1, 1] = 2
+    o[2:6, 1, 1] = 1              # bridges SHiVAi 1 and 2: one item
+    s[1, 8, 1] = 3                # SHiVAi only
+    o[8, 8, 1] = 2                # other only
+    items = sorted(match_clusters(s, o), key=lambda g: g['cls'])
+    assert [(g['cls'], g['shivai'], g['other']) for g in items] == [('FN', [], [2]), ('FP', [3], []), ('TP', [1, 2], [1])]
+    # a stricter overlap rule: one shared voxel each is not enough
+    strict = match_clusters(s, o, min_overlap=2)
+    assert sorted(g['cls'] for g in strict) == ['FN', 'FN', 'FP', 'FP', 'FP']
+
+
+def test_compare_marker_items_and_volumes():
+    shivai = nib.Nifti1Image(_labels(), AFFINE)
+    other, other_rows, items, note = compare_marker(shivai, nib.Nifti1Image(_rater(), AFFINE))
+    assert note == '' and len(other_rows) == 3
+    by_cls = {c: [it for it in items if it['cls'] == c] for c in ('TP', 'FP', 'FN')}
+    assert len(by_cls['TP']) == 2 and len(by_cls['FP']) == 1 and len(by_cls['FN']) == 1
+    assert [it['label'] for it in items] == [1, 2, 3, 4]  # TP first, then FP, then FN
+    tp1 = next(it for it in by_cls['TP'] if 1 in it['shivai'])
+    assert tp1['vol_shivai'] == 18 and tp1['vol_other'] == 18 and tp1['dice'] == round(2 * 12 / 36, 3)
+    assert next(it for it in by_cls['TP'] if 3 in it['shivai'])['dice'] == 1.0
+    assert by_cls['FP'][0]['shivai'] == [2] and by_cls['FN'][0]['vol_other'] == 8
+    fn = by_cls['FN'][0]
+    assert _rater()[tuple(fn['peak_vox'])] == 1  # the item's position is inside the lesion
+    # the other map is relabelled into clusters on SHiVAi's grid
+    assert other.shape == SHAPE and np.allclose(other.affine, AFFINE)
+    assert set(np.unique(np.asanyarray(other.dataobj))) == {0, 1, 2, 3}
+
+
+def test_compare_marker_resamples_other_grids():
+    """A label on another grid (here 0.5 mm, same position in the scanner) is resampled."""
+    fine = np.repeat(np.repeat(np.repeat(_rater(), 2, 0), 2, 1), 2, 2)
+    aff = AFFINE.copy()
+    aff[:3, :3] *= 0.5
+    aff[:3, 3] -= 0.25  # voxel centres of the 1 mm grid fall inside the right 0.5 mm voxels
+    _, _, items, note = compare_marker(nib.Nifti1Image(_labels(), AFFINE), nib.Nifti1Image(fine, aff))
+    assert 'resampled' in note
+    assert sorted(it['cls'] for it in items) == ['FN', 'FP', 'TP', 'TP']
+    assert next(it for it in items if it['cls'] == 'FN')['vol_other'] == 8
+
+
+def test_resolve_path(tmp_path):
+    assert resolve_path('/x/{sub}/{ses}/{sub}_{ses}.nii.gz', 'sub-01/ses-2') == Path('/x/sub-01/ses-2/sub-01_ses-2.nii.gz')
+    assert resolve_path('/x/{subject}.nii', 'sub-01') == Path('/x/sub-01.nii')
+    (tmp_path / 'sub-01_rater_lac.nii.gz').write_bytes(b'')
+    assert resolve_path(str(tmp_path / '{sub}_*_lac.nii.gz'), 'sub-01') == tmp_path / 'sub-01_rater_lac.nii.gz'
+    with pytest.raises(ValueError):
+        resolve_path('/x/{participant}.nii', 'sub-01')
+
+
+def test_build_report_compare(tmp_path, capsys):
+    make_results(tmp_path, with_swi=False)
+    make_results(tmp_path, sid='sub-02', with_swi=False)
+    _save(_rater(), tmp_path / 'manual' / 'sub-01_lac.nii.gz')  # sub-02 has no manual label
+    out = tmp_path / 'web'
+    assert cli_main(['--results', str(tmp_path / 'results'), '--out', str(out), '--compare_marker', 'wmh',
+                     '--compare_labels', str(tmp_path / 'manual' / '{sub}_lac.nii.gz'), '--compare_name', 'Rater A']) == 0
+    html = (out / 'index.html').read_text()
+    data = json.loads(re.search(r'window\.SHIVA_INDEX = (.*);</script>', html).group(1))
+    assert data['compare'] == {'marker': 'wmh', 'name': 'Rater A', 'color': '#ff4fd8'}
+    s1, s2 = data['subjects']
+    assert s1['compare'] == {'TP': 2, 'FP': 1, 'FN': 1, 'n': 4} and s2['compare'] is None
+    subj, vols = decode_data_js(out / 'subjects' / 'sub-01' / 'data.js')
+    assert subj['compare']['marker'] == 'wmh' and len(subj['compare']['items']) == 4
+    assert subj['markers']['cmp']['compare_only'] and len(subj['markers']['cmp']['clusters']) == 3
+    assert 'cmp' in subj['spaces']['t1']['markers']
+    other = np.asanyarray(load_b64(vols['lab_cmp']).dataobj)
+    assert other.shape == SHAPE and other.max() == 3
+    subj2, _ = decode_data_js(out / 'subjects' / 'sub-02' / 'data.js')
+    assert subj2['compare'] is None and any('no label map' in w for w in subj2['warnings'])
+
+
+def test_build_report_compare_linked(tmp_path):
+    make_results(tmp_path, with_swi=False)
+    _save(_rater(), tmp_path / 'manual' / 'sub-01_lac.nii.gz')
+    out = tmp_path / 'web'
+    build_report(tmp_path / 'results', out, link_images=True,
+                 compare={'marker': 'pvs', 'pattern': str(tmp_path / 'manual' / '{sub}_lac.nii.gz'),
+                          'name': 'Rater', 'min_overlap': 1, 'threshold': 0.5})
+    text = (out / 'subjects' / 'sub-01' / 'data.js').read_text()
+    links = json.loads(re.search(r'window\.SHIVA_LINKS = (.*?);\n', text, re.S).group(1))
+    assert links['lab_cmp'] == 'compare_pvs.nii.gz'
+    saved = nib.load(str(out / 'subjects' / 'sub-01' / 'compare_pvs.nii.gz'))
+    assert saved.shape == SHAPE and np.asanyarray(saved.dataobj).max() == 3
+
+
+def test_cli_compare_arguments(tmp_path):
+    make_results(tmp_path, with_swi=False)
+    with pytest.raises(SystemExit):
+        cli_main(['--results', str(tmp_path / 'results'), '--out', str(tmp_path / 'w'), '--compare_marker', 'lac'])
+    with pytest.raises(SystemExit):
+        cli_main(['--results', str(tmp_path / 'results'), '--out', str(tmp_path / 'w'), '--compare_marker', 'lac',
+                  '--compare_labels', 'x', '--min_overlap', '0'])

@@ -54,13 +54,24 @@
       </div>
     </div>
     <nav id="marker-tabs" class="tabs" aria-label="Markers"></nav>
-    <div class="filters">
+    <div class="filters cmp-only" id="cmp-filters">
+      <label>Show <select id="f-class">
+        <option value="">All</option>
+        <option value="TP">Both (TP)</option>
+        <option value="FP" id="f-class-fp">SHiVAi only (FP)</option>
+        <option value="FN" id="f-class-fn">Other only (FN)</option>
+        <option value="diff">Differences (FP + FN)</option>
+      </select></label>
+      <label class="check"><input id="f-todo" type="checkbox"> To review only</label>
+      <span id="cmp-count" class="muted"></span>
+    </div>
+    <div class="filters marker-only">
       <label>Region <select id="f-region"><option value="">All</option></select></label>
       <label>Min volume <input id="f-minvol" type="number" min="0" step="1" value="0"> mm³</label>
       <span id="f-count" class="muted"></span>
     </div>
     <div class="table-wrap" id="table-wrap" tabindex="0" aria-label="Clusters (use up and down arrows)">
-      <table class="clusters">
+      <table class="clusters marker-only">
         <thead><tr>
           <th class="rm" title="Tick to remove a cluster after review (x or Delete toggles the selected one)">Remove</th>
           <th data-key="label" class="num" title="Cluster label in the labelled map">#</th>
@@ -70,11 +81,24 @@
         </tr></thead>
         <tbody id="cluster-rows"></tbody>
       </table>
+      <table class="clusters compare cmp-only" id="compare-table">
+        <thead><tr>
+          <th data-ckey="cls" title="Both: TP; SHiVAi only: FP; other map only: FN (the other map is the reference)">Class</th>
+          <th data-ckey="label" class="num" title="Item number (clusters of the two maps that overlap form one item)">#</th>
+          <th data-ckey="vol_shivai" class="num" title="Volume of the SHiVAi cluster(s), mm³">SHiVAi</th>
+          <th data-ckey="vol_other" class="num" id="cmp-other-head" title="Volume of the other map's cluster(s), mm³">Other</th>
+          <th data-ckey="dice" class="num" title="Overlap of the two (Dice)">Dice</th>
+          <th data-ckey="peak_mm" class="num" title="A voxel near the centre (scanner mm); sorts by z">x, y, z</th>
+          <th class="dec" title="Lesion (y) or not (n); u clears. The next item is selected after each answer">Lesion?</th>
+        </tr></thead>
+        <tbody id="compare-rows"></tbody>
+      </table>
     </div>
     <div class="review-bar">
       <span id="rm-count" class="muted"></span>
       <button id="undo-split" class="pill" type="button" hidden title="Undo the last split of this marker">Undo split</button>
       <button id="restore-all" class="pill" type="button" hidden>Restore all</button>
+      <button id="save-decisions" class="pill cmp-only" type="button" title="Download the decisions as a CSV table">Decisions CSV</button>
       <button id="save-clean" class="save" type="button">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
         <span id="save-label">Save cleaned</span>

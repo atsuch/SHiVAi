@@ -140,6 +140,13 @@
 
   // ---------- NiiVue helpers ----------
   function addColormaps(nv) {
+    // comparison zoom (cal 0-4): 1 = other clusters (grey), 2 = SHiVAi only (yellow),
+    // 3 = both (white), 4 = the other map only (magenta)
+    nv.addColormap('shiva_cmp', {
+      R: [0, 0, 150, 150, 255, 255, 255, 255, 255, 255], G: [0, 0, 150, 150, 230, 230, 255, 255, 79, 79],
+      B: [0, 0, 150, 150, 0, 0, 255, 255, 216, 216], A: [0, 0, 110, 110, 255, 255, 255, 255, 255, 255],
+      I: [0, 31, 32, 95, 96, 159, 160, 223, 224, 255],
+    });
     markerKeys.forEach((m) => {
       const [r, g, b] = hexToRgb(S.markers[m].color);
       nv.addColormap(`shiva_${m}`, { R: [0, r, r], G: [0, g, g], B: [0, b, b], A: [0, 255, 255], I: [0, 1, 255] });
@@ -339,6 +346,8 @@
   }
 
   function updateReviewBar() {
+    if (cmpState.active) { updateCompareBar(); return; }
+    $('restore-all').textContent = 'Restore all';
     const m = state.marker;
     const n = m ? state.removed[m].size : 0;
     const ns = m ? state.splits[m].length : 0;
@@ -650,6 +659,7 @@
     Object.entries(z.markerIdx).forEach(([m, i]) => {
       const vol = z.nv.volumes[i];
       if (m === marker) {
+        if (vol.colormap !== `shiva_hl_${m}`) z.nv.setColormap(vol.id, `shiva_hl_${m}`);
         const labels = state.labels[m];
         const img = vol.img;
         const lab = row.label;
@@ -668,6 +678,7 @@
     });
     z.marker = marker;
     z.row = row;
+    z.item = null;
     const ref = S.markers[marker].ref;
     const bgKey = z.bgIdx[ref] !== undefined ? ref : Object.keys(z.bgIdx)[0];
     $('zoom-bg').value = bgKey;
@@ -695,8 +706,15 @@
     }
     hits.forEach(([m, val]) => parts.push(`${S.markers[m].name} #${val}`));
     $('locbar').textContent = parts.join('   ·   ');
-    if (hits.length) {
-      const pick = hits.find(([m]) => m === state.marker) || hits[0];
+    if (hits.length && cmpState.active) {
+      const h = hits.find(([m]) => m === CMP.marker || m === 'cmp');
+      const it = h && (h[0] === 'cmp' ? oToItem : sToItem).get(h[1]);
+      if (it && it.label !== cmpState.sel) selectItem(it.label, { fromViewer: true });
+      return;
+    }
+    const own = hits.filter(([m]) => !S.markers[m].compare_only);
+    if (own.length) {
+      const pick = own.find(([m]) => m === state.marker) || own[0];
       if (!state.selected || state.selected.marker !== pick[0] || state.selected.label !== pick[1]) {
         selectCluster(pick[0], pick[1], { fromViewer: true });
       }
@@ -709,6 +727,10 @@
   }
 
   function setMarkerTab(m, render = true) {
+    if (cmpState.active) {
+      cmpState.active = false;
+      document.body.classList.remove('comparing');
+    }
     state.marker = m;
     document.querySelectorAll('#marker-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.marker === m)));
     const regions = [...new Set(S.markers[m].clusters.map((c) => c.region).filter(Boolean))].sort();
@@ -774,6 +796,7 @@
   $('f-region').addEventListener('change', renderRows);
   $('f-minvol').addEventListener('input', renderRows);
   $('table-wrap').addEventListener('keydown', (e) => {
+    if (cmpState.active) { compareKey(e); return; }
     if ((e.key === 'x' || e.key === 'Delete') && state.selected && state.selected.marker === state.marker) {
       e.preventDefault();
       const { marker, label } = state.selected;
@@ -789,7 +812,7 @@
     selectCluster(state.marker, state.rows[next].label);
   });
 
-  markerKeys.forEach((m) => {
+  markerKeys.filter((m) => !S.markers[m].compare_only).forEach((m) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.marker = m;
@@ -812,7 +835,9 @@
     const z = state.zoom;
     if (z) {
       resetContrast(z.nv);
-      if (z.row) updateZoom(z.marker, z.row); else z.nv.drawScene();
+      if (z.item) updateZoomCompare(z.item);
+      else if (z.row) updateZoom(z.marker, z.row);
+      else z.nv.drawScene();
     }
   });
 
@@ -857,7 +882,8 @@
     if (!z) return;
     z.nv.setCustomLayout(layout);
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (z.row) updateZoom(z.marker, z.row, { keepView: false });
+      if (z.item) updateZoomCompare(z.item);
+      else if (z.row) updateZoom(z.marker, z.row, { keepView: false });
     }));
   }
 
@@ -1000,6 +1026,35 @@
 
   // labelled_<marker> (the report's int16/int32 copy, or with --link_images the file itself):
   // same grid, affine, data type and labels, with the removed labels set to 0.
+  async function parseNifti(key) {
+    const raw = Uint8Array.from(atob(await ensureVolume(key)), (ch) => ch.charCodeAt(0));
+    const gz = raw[0] === 0x1f && raw[1] === 0x8b;
+    const nii = gz ? await gzipBytes(raw, true) : raw;
+    const dv = new DataView(nii.buffer, nii.byteOffset, nii.byteLength);
+    const le = dv.getInt32(0, true) === 348;
+    if (dv.getInt32(0, le) !== 348) throw new Error('not a NIfTI-1 file');
+    const nvox = [1, 2, 3].reduce((a, i) => a * Math.max(1, dv.getInt16(40 + 2 * i, le)), 1);
+    const datatype = dv.getInt16(70, le);
+    const type = NIFTI_TYPES[datatype];
+    if (!type) throw new Error(`unsupported NIfTI datatype ${datatype}`);
+    const slope = dv.getFloat32(112, le);
+    const inter = dv.getFloat32(116, le);
+    const scaled = Number.isFinite(slope) && slope !== 0 && (slope !== 1 || inter !== 0);
+    if (scaled && inter !== 0) throw new Error('label map with an intensity offset (scl_inter) is not supported');
+    const [size, get, set] = type;
+    return { nii, dv, le, nvox, datatype, off: Math.round(dv.getFloat32(108, le)), slope, scaled, size, get, set, gz };
+  }
+  function setDescrip(nii, note) { // descrip: 80 bytes at 148
+    for (let i = 0; i < 80; i++) nii[148 + i] = i < note.length ? note.charCodeAt(i) : 0;
+  }
+  function download(name, blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
   async function cleanedNifti(m) {
     const raw = Uint8Array.from(atob(await ensureVolume(`lab_${m}`)), (ch) => ch.charCodeAt(0));
     const gz = raw[0] === 0x1f && raw[1] === 0x8b;
@@ -1044,6 +1099,7 @@
   }
 
   $('save-clean').addEventListener('click', async () => {
+    if (cmpState.active) { saveRefined(); return; }
     const m = state.marker;
     const btn = $('save-clean');
     btn.disabled = true;
@@ -1066,6 +1122,7 @@
     }
   });
   $('restore-all').addEventListener('click', () => {
+    if (cmpState.active) { clearDecisions(); return; }
     const m = state.marker;
     state.removed[m].clear();
     storeRemoved();
@@ -1073,13 +1130,327 @@
     renderRows();
     updateReviewBar();
   });
-  window.SHIVA_REPORT_API = { cleanedNifti, setRemoved, splitCluster, undoSplit, rasOf, nativeOfRas, rowFor,
+  window.SHIVA_REPORT_API = { cleanedNifti, refinedNifti: () => refinedNifti(), decisionsCsv: () => decisionsCsv(), decide: (l, d) => decide(l, d), selectItem: (l) => selectItem(l), setRemoved, splitCluster, undoSplit, rasOf, nativeOfRas, rowFor,
     viewers: () => Object.values(state.viewers).map((v) => v.nv), zoomViewer: () => state.zoom && state.zoom.nv }; // for tests
+
+  // ---------- comparison with another label map (a rater or another tool) ----------
+  // Items: clusters of the two maps that overlap (TP), SHiVAi only (FP), the other map only (FN),
+  // with the other map as the reference. The reviewer says, item by item, whether it is a lesion;
+  // the refined label is the other map, plus the SHiVAi-only lesions, minus what is not a lesion.
+  const CMP = S.compare || null;
+  const cmpState = { active: false, sel: null, rows: [], sortKey: null, sortDir: 1, dec: {}, stale: false, sig: '' };
+  const sToItem = new Map();
+  const oToItem = new Map();
+  const CMP_KEY = CMP ? `shiva_web_report:${S.results || ''}:${S.subject_id}:compare:${CMP.marker}:${CMP.name}` : '';
+  if (CMP) {
+    CMP.items.forEach((it) => {
+      it.shivai.forEach((l) => sToItem.set(l, it));
+      it.other.forEach((l) => oToItem.set(l, it));
+    });
+    // decisions only apply to the same comparison (same items, overlap rule and source file)
+    cmpState.sig = `${CMP.items.length}:${CMP.min_overlap}:${CMP.source}`;
+    try {
+      const saved = JSON.parse(localStorage.getItem(CMP_KEY) || 'null');
+      if (saved && saved.sig === cmpState.sig) cmpState.dec = saved.d || {};
+      else if (saved) cmpState.stale = true;
+    } catch (err) { /* storage unavailable */ }
+    $('f-class-fn').textContent = `${CMP.name} only (FN)`;
+    $('cmp-other-head').textContent = CMP.name;
+  }
+  const CLASS_TITLE = CMP ? {
+    TP: `Found by both SHiVAi and ${CMP.name}`,
+    FP: `Found by SHiVAi only (false positive if ${CMP.name} is right)`,
+    FN: `Found by ${CMP.name} only (missed by SHiVAi if ${CMP.name} is right)`,
+  } : {};
+  function decisionTips(cls) {
+    const n = CMP.name;
+    if (cls === 'FP') return { lesion: `Lesion missed by ${n}: add SHiVAi's cluster to the refined label (y)`, not: 'Not a lesion: SHiVAi false positive, left out (n)' };
+    if (cls === 'FN') return { lesion: `Lesion missed by SHiVAi: keep it (y)`, not: `Not a lesion: remove it from the refined ${n} label (n)` };
+    return { lesion: 'Lesion: keep it (y)', not: `Not a lesion: remove it from the refined ${n} label (n)` };
+  }
+  function storeDecisions() {
+    try {
+      if (Object.keys(cmpState.dec).length) localStorage.setItem(CMP_KEY, JSON.stringify({ sig: cmpState.sig, d: cmpState.dec }));
+      else localStorage.removeItem(CMP_KEY);
+    } catch (err) { /* not persisted */ }
+  }
+  const inRefined = (it) => {
+    const d = cmpState.dec[it.label];
+    return it.cls === 'FP' ? d === 'lesion' : d !== 'not';
+  };
+
+  function setCompareTab({ fromClick = false } = {}) {
+    if (state.split) endSplit();
+    cmpState.active = true;
+    document.body.classList.add('comparing');
+    document.querySelectorAll('#marker-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.marker === '__cmp')));
+    state.selected = null;
+    updateSplitBar();
+    renderCompareRows();
+    updateReviewBar();
+    if (fromClick && hasImages && state.zoom && spaceOf(CMP.marker) !== state.space) setSpace(spaceOf(CMP.marker));
+  }
+
+  const CLS_ORDER = { TP: 0, FP: 1, FN: 2 };
+  function renderCompareRows() {
+    if (!CMP) return;
+    const f = $('f-class').value;
+    const todo = $('f-todo').checked;
+    let rows = CMP.items.filter((it) => (!f || (f === 'diff' ? it.cls !== 'TP' : it.cls === f)) && (!todo || !cmpState.dec[it.label]));
+    const k = cmpState.sortKey;
+    const dir = cmpState.sortDir;
+    if (k) {
+      const val = (it) => (k === 'peak_mm' ? it.peak_mm[2] : k === 'cls' ? CLS_ORDER[it.cls] : it[k]);
+      rows = rows.slice().sort((a, b) => dir * (val(a) - val(b)) || a.label - b.label);
+    }
+    cmpState.rows = rows;
+    const done = CMP.items.filter((it) => cmpState.dec[it.label]).length;
+    $('cmp-count').textContent = `${rows.length} of ${CMP.items.length} · ${done} reviewed`;
+    const sel = cmpState.sel;
+    let out = rows.slice(0, MAX_ROWS).map((it) => {
+      const d = cmpState.dec[it.label] || '';
+      const tips = decisionTips(it.cls);
+      const cls = [it.label === sel ? 'selected' : '', d ? 'decided' : ''].join(' ').trim();
+      return `<tr data-item="${it.label}"${cls ? ` class="${cls}"` : ''}>`
+        + `<td class="cls"><span class="cls-${it.cls}" title="${escapeHtml(CLASS_TITLE[it.cls])}">${it.cls}</span></td>`
+        + `<td class="num">${it.label}</td>`
+        + `<td class="num">${it.shivai.length ? fmt(it.vol_shivai) : '–'}</td>`
+        + `<td class="num">${it.other.length ? fmt(it.vol_other) : '–'}</td>`
+        + `<td class="num">${it.cls === 'TP' ? fmt(it.dice, 2) : ''}</td>`
+        + `<td class="num">${it.peak_mm.map((v) => v.toFixed(0)).join(', ')}</td>`
+        + `<td class="dec"><button type="button" data-dec="lesion" class="${d === 'lesion' ? 'on' : ''}" title="${escapeHtml(tips.lesion)}">&#10003;</button> `
+        + `<button type="button" data-dec="not" class="${d === 'not' ? 'on' : ''}" title="${escapeHtml(tips.not)}">&#10007;</button></td></tr>`;
+    }).join('');
+    if (rows.length > MAX_ROWS) out += `<tr class="more"><td colspan="7">${rows.length - MAX_ROWS} more: filter by class.</td></tr>`;
+    if (!rows.length) out = `<tr class="more"><td colspan="7">${CMP.items.length ? 'Nothing to show with these filters.' : 'Neither map has a cluster.'}</td></tr>`;
+    $('compare-rows').innerHTML = out;
+    document.querySelectorAll('#compare-table th[data-ckey]').forEach((th) => {
+      th.setAttribute('aria-sort', th.dataset.ckey === k ? (dir > 0 ? 'ascending' : 'descending') : 'none');
+    });
+  }
+
+  async function selectItem(label, { scroll = true, fromViewer = false } = {}) {
+    const it = CMP.items.find((x) => x.label === label);
+    if (!it) return;
+    if (!cmpState.active) setCompareTab({ fromClick: true });
+    cmpState.sel = label;
+    renderCompareRows();
+    const tr = document.querySelector(`#compare-rows tr[data-item="${label}"]`);
+    if (tr && scroll) tr.scrollIntoView({ block: 'nearest' });
+    const what = [it.shivai.length ? `SHiVAi #${it.shivai.join(', #')}` : '', it.other.length ? `${CMP.name} #${it.other.join(', #')}` : ''].filter(Boolean).join(' · ');
+    $('zoom-title').innerHTML = `<span class="clsbadge cls-${it.cls}" title="${escapeHtml(CLASS_TITLE[it.cls])}">${it.cls}</span> `
+      + `<b>${S.markers[CMP.marker].name} item ${it.label}</b> · ${escapeHtml(what)} · ${fmt(it.volume_mm3)} mm³`;
+    if (!hasImages) return;
+    const sp = spaceOf(CMP.marker);
+    if (state.space !== sp) await setSpace(sp);
+    if (!fromViewer) Object.values(state.viewers).forEach((v) => { if (v.space === sp) moveTo(v.nv, it.peak_vox); });
+    updateZoomCompare(it);
+  }
+
+  // Zoomed view of an item: its SHiVAi-only voxels yellow, shared voxels white, other-only magenta
+  function updateZoomCompare(it, { keepView = false } = {}) {
+    const z = state.zoom;
+    const m = CMP.marker;
+    if (!z || z.markerIdx[m] === undefined) return;
+    const sLab = state.base[m];
+    const oLab = state.base.cmp;
+    if (!sLab || !oLab) return;
+    const sSet = new Set(it.shivai);
+    const oSet = new Set(it.other);
+    Object.values(z.markerIdx).forEach((i) => { z.nv.volumes[i].opacity = 0; });
+    const vol = z.nv.volumes[z.markerIdx[m]];
+    const img = vol.img;
+    for (let k = 0; k < img.length; k++) {
+      const a = sLab[k];
+      const b = oLab[k];
+      if (!a && !b) { img[k] = 0; continue; }
+      const inA = a > 0 && sSet.has(a);
+      const inB = b > 0 && oSet.has(b);
+      img[k] = inA && inB ? 3 : (inA ? 2 : (inB ? 4 : 1));
+    }
+    vol.cal_min = 0; vol.cal_max = 4;
+    vol.opacity = (state.visible[m] || state.visible.cmp) ? state.opacity : 0;
+    if (vol.colormap !== 'shiva_cmp') z.nv.setColormap(vol.id, 'shiva_cmp');
+    z.marker = m;
+    z.row = null;
+    z.item = it;
+    const ref = S.markers[m].ref;
+    const bgKey = z.bgIdx[ref] !== undefined ? ref : Object.keys(z.bgIdx)[0];
+    $('zoom-bg').value = bgKey;
+    zoomBackground(bgKey);
+    if (keepView) { z.nv.drawScene(); return; }
+    const ext = Math.max(...it.extent_mm, 1);
+    const { centre: c, fov } = extents(z.nv);
+    const zoom = Math.min(8, Math.max(1.5, fov / Math.max(28, 3 * ext)));
+    const mm = moveTo(z.nv, it.peak_vox);
+    z.nv.scene.pan2Dxyzmm = [c[0] - zoom * mm[0], c[1] - zoom * mm[1], c[2] - zoom * mm[2], zoom];
+    z.nv.drawScene();
+  }
+
+  function decide(label, d, { toggle = false, advance = false } = {}) {
+    const rows = cmpState.rows;
+    const i = rows.findIndex((r) => r.label === label);
+    const next = advance && i >= 0 ? rows[i + 1] : null; // the row may leave the list ("to review only")
+    if (!d || (toggle && cmpState.dec[label] === d)) delete cmpState.dec[label];
+    else cmpState.dec[label] = d;
+    storeDecisions();
+    renderCompareRows();
+    updateReviewBar();
+    if (next) selectItem(next.label);
+  }
+
+  function compareKey(e) {
+    const rows = cmpState.rows;
+    if (!rows.length) return;
+    const cur = rows.findIndex((r) => r.label === cmpState.sel);
+    const dec = { y: 'lesion', n: 'not', u: null }[e.key];
+    if (dec !== undefined && cur >= 0) {
+      e.preventDefault();
+      decide(rows[cur].label, dec, { advance: dec !== null });
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'j', 'k'].includes(e.key)) return;
+    e.preventDefault();
+    const step = (e.key === 'ArrowDown' || e.key === 'j') ? 1 : -1;
+    const next = Math.max(0, Math.min(Math.min(rows.length, MAX_ROWS) - 1, cur + step));
+    selectItem(rows[next].label);
+  }
+
+  function compareEffect() {
+    let added = 0;
+    let removed = 0;
+    CMP.items.forEach((it) => {
+      const d = cmpState.dec[it.label];
+      if (it.cls === 'FP' && d === 'lesion') added++;
+      if (it.cls !== 'FP' && d === 'not') removed++;
+    });
+    return { added, removed };
+  }
+
+  function updateCompareBar() {
+    const done = CMP.items.filter((it) => cmpState.dec[it.label]).length;
+    const { added, removed } = compareEffect();
+    $('rm-count').textContent = (cmpState.stale ? 'Decisions saved for an earlier build of this comparison were not loaded. ' : '')
+      + `${done} of ${CMP.items.length} reviewed`
+      + (added || removed ? ` · refined ${CMP.name} label: ${added} added from SHiVAi, ${removed} removed` : '');
+    $('restore-all').hidden = done === 0;
+    $('restore-all').textContent = 'Clear decisions';
+    $('undo-split').hidden = true;
+    const save = $('save-clean');
+    save.disabled = !hasVolume('lab_cmp');
+    save.title = save.disabled ? 'No label map in this report (built with --no_images)'
+      : `Download the ${CMP.name} ${S.markers[CMP.marker].name} label with the SHiVAi-only lesions added and what is not a lesion removed (binary, on the SHiVAi grid)`;
+    $('save-label').textContent = `Save refined ${CMP.name} label`;
+  }
+
+  function clearDecisions() {
+    // eslint-disable-next-line no-alert
+    if (!window.confirm(`Clear the ${Object.keys(cmpState.dec).length} decisions of this subject?`)) return;
+    cmpState.dec = {};
+    cmpState.stale = false;
+    storeDecisions();
+    renderCompareRows();
+    updateReviewBar();
+  }
+
+  // The other map on SHiVAi's grid (as in the report), binary: kept clusters + added SHiVAi clusters
+  async function refinedNifti() {
+    const m = CMP.marker;
+    const p = await parseNifti('lab_cmp');
+    const sLab = state.base[m];
+    const oLab = state.base.cmp;
+    if (!sLab || !oLab || sLab.length !== p.nvox || oLab.length !== p.nvox) throw new Error('the label maps are not loaded');
+    const addS = new Set();
+    const dropO = new Set();
+    CMP.items.forEach((it) => {
+      const d = cmpState.dec[it.label];
+      if (it.cls === 'FP' && d === 'lesion') it.shivai.forEach((l) => addS.add(l));
+      if (it.cls !== 'FP' && d === 'not') it.other.forEach((l) => dropO.add(l));
+    });
+    let voxels = 0;
+    for (let k = 0; k < p.nvox; k++) {
+      const on = (oLab[k] > 0 && !dropO.has(oLab[k])) || (sLab[k] > 0 && addS.has(sLab[k])) ? 1 : 0;
+      voxels += on;
+      p.dv[p.set](p.off + p.size * k, p.scaled ? on / p.slope : on, p.le);
+    }
+    const { added, removed } = compareEffect();
+    setDescrip(p.nii, `shiva_web_report: ${CMP.name} ${m} refined, +${added} from SHiVAi, -${removed}`.slice(0, 79));
+    return { bytes: p.gz ? await gzipBytes(p.nii, false) : p.nii, gz: p.gz, voxels, added, removed };
+  }
+
+  function decisionsCsv() {
+    const head = ['subject', 'marker', 'other_map', 'item', 'class', 'shivai_clusters', 'other_clusters',
+      'volume_shivai_mm3', 'volume_other_mm3', 'dice', 'x_mm', 'y_mm', 'z_mm', 'region', 'decision', 'in_refined_label'];
+    const q = (v) => {
+      const t = v === undefined || v === null ? '' : String(v);
+      return /[",\n;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const lines = CMP.items.map((it) => {
+      const d = cmpState.dec[it.label];
+      return [S.subject_id, CMP.marker, CMP.name, it.label, it.cls, it.shivai.join(' '), it.other.join(' '),
+        it.vol_shivai, it.vol_other, it.dice, ...it.peak_mm, it.region,
+        d === 'lesion' ? 'lesion' : (d === 'not' ? 'not_lesion' : ''), inRefined(it) ? 'yes' : 'no'].map(q).join(',');
+    });
+    return [head.join(','), ...lines].join('\n') + '\n';
+  }
+
+  const cmpStem = () => `${fileStem()}_${CMP.marker}_${CMP.name.replace(/[^A-Za-z0-9._-]+/g, '_')}`;
+  async function saveRefined() {
+    const btn = $('save-clean');
+    btn.disabled = true;
+    try {
+      const { bytes, gz, voxels, added, removed } = await refinedNifti();
+      const name = `${cmpStem()}_refined.nii${gz ? '.gz' : ''}`;
+      download(name, new Blob([bytes], { type: 'application/gzip' }));
+      $('rm-count').textContent = `Saved ${name} (${voxels} voxels; ${added} added from SHiVAi, ${removed} removed)`;
+    } catch (err) {
+      console.error(err);
+      $('rm-count').textContent = `Could not save: ${err.message}`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  if (CMP) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.marker = '__cmp';
+    b.className = 'cmp-tab';
+    b.setAttribute('role', 'tab');
+    b.innerHTML = `<span class="swatch" style="background:${S.markers.cmp ? S.markers.cmp.color : '#ff4fd8'}"></span> `
+      + `${S.markers[CMP.marker].name} vs ${escapeHtml(CMP.name)} <span class="muted count">${CMP.items.length}</span>`;
+    b.title = `Compare SHiVAi's ${S.markers[CMP.marker].long.toLowerCase()} with ${CMP.name}, cluster by cluster`;
+    b.addEventListener('click', () => setCompareTab({ fromClick: true }));
+    $('marker-tabs').appendChild(b);
+    $('compare-rows').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-item]');
+      if (!tr) return;
+      const label = parseInt(tr.dataset.item, 10);
+      const btn = e.target.closest('button[data-dec]');
+      if (btn) {
+        if (cmpState.sel !== label) selectItem(label, { scroll: false });
+        decide(label, btn.dataset.dec, { toggle: true });
+        return;
+      }
+      selectItem(label, { scroll: false });
+    });
+    document.querySelectorAll('#compare-table th[data-ckey]').forEach((th) => th.addEventListener('click', () => {
+      const k = th.dataset.ckey;
+      if (cmpState.sortKey === k) cmpState.sortDir *= -1; else { cmpState.sortKey = k; cmpState.sortDir = (k === 'cls' || k === 'label' ? 1 : -1); }
+      renderCompareRows();
+    }));
+    $('f-class').addEventListener('change', renderCompareRows);
+    $('f-todo').addEventListener('change', renderCompareRows);
+    $('save-decisions').addEventListener('click', () => {
+      download(`${cmpStem()}_decisions.csv`, new Blob([decisionsCsv()], { type: 'text/csv' }));
+    });
+  }
 
   // ---------- start ----------
   async function start() {
-    const first = markerKeys.find((m) => S.markers[m].clusters.length) || markerKeys[0];
-    if (first) setMarkerTab(first); else renderRows();
+    const own = markerKeys.filter((m) => !S.markers[m].compare_only);
+    const first = own.find((m) => S.markers[m].clusters.length) || own[0];
+    if (CMP) setCompareTab(); else if (first) setMarkerTab(first); else renderRows();
     if (!hasImages) return;
     if (S.linked && location.protocol === 'file:') {
       throw new Error('this report reads the images from the results folder (built with --link_images), '
@@ -1096,10 +1467,10 @@
     });
     renderRows();
     updateReviewBar();
-    await setSpace(first ? spaceOf(first) : spaces[0]);
+    await setSpace(CMP ? spaceOf(CMP.marker) : (first ? spaceOf(first) : spaces[0]));
     applyOpacity();
     markerKeys.forEach((m) => { if (state.removed[m].size || state.splits[m].length) applyRemoval(m); });
-    if (first && S.markers[first].clusters.length) selectCluster(first, S.markers[first].clusters[0].label);
+    if (CMP) { if (cmpState.rows.length) selectItem(cmpState.rows[0].label); } else if (first && S.markers[first].clusters.length) selectCluster(first, S.markers[first].clusters[0].label);
     window.SHIVA_REPORT_STATE = state; // for debugging and tests
   }
   start().catch((err) => {

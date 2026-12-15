@@ -18,6 +18,15 @@
     } catch (err) { /* storage unavailable */ }
     return { removed, split, n: removed + split };
   }
+  // Comparison decisions (subject pages, comparison tab)
+  const C = D.compare || null;
+  function reviewed(s) {
+    if (!C || !s.compare) return -1;
+    try {
+      const saved = JSON.parse(localStorage.getItem(`shiva_web_report:${D.results || ''}:${s.subject_id}:compare:${C.marker}:${C.name}`) || 'null');
+      return saved && saved.d ? Object.keys(saved.d).length : 0;
+    } catch (err) { return 0; }
+  }
   let sortDir = 1;
 
   $('meta').textContent = `${D.subjects.length} subject${D.subjects.length === 1 ? '' : 's'} · generated ${D.generated.replace('T', ' ')} · from ${D.results}`;
@@ -27,14 +36,24 @@
     cols.push({ key: `${m}.n_clusters`, label: 'n', num: true, marker: m });
     cols.push({ key: `${m}.total_mm3`, label: 'mm³', num: true, marker: m });
   });
+  if (C) {
+    [['TP', 'Found by both'], ['FP', 'SHiVAi only'], ['FN', `${C.name} only`]].forEach(([k, t]) => cols.push({ key: `cmp.${k}`, label: k, num: true, cmp: true, title: t }));
+    cols.push({ key: 'cmp.reviewed', label: 'Reviewed', num: true, cmp: true, title: 'Items reviewed on the subject page (in this browser)' });
+  }
   cols.push({ key: 'failed_qc', label: 'QC' }, { key: 'review', label: 'Review' }, { key: 'pdf', label: 'PDF' });
 
   const groupRow = '<tr><th colspan="2"></th>'
     + markers.map((m) => `<th class="group" colspan="2" style="--gc:${D.markers[m].color}" title="${esc(D.markers[m].long)}">${esc(D.markers[m].name)}</th>`).join('')
+    + (C ? `<th class="group" colspan="4" style="--gc:${C.color}">${esc(D.markers[C.marker] ? D.markers[C.marker].name : C.marker)} vs ${esc(C.name)}</th>` : '')
     + '<th colspan="3"></th></tr>';
-  $('subject-head').innerHTML = groupRow + '<tr>' + cols.map((c) => `<th data-key="${c.key}"${c.num ? ' class="num"' : ''}>${c.label}</th>`).join('') + '</tr>';
+  $('subject-head').innerHTML = groupRow + '<tr>' + cols.map((c) => `<th data-key="${c.key}"${c.num ? ' class="num"' : ''}${c.title ? ` title="${esc(c.title)}"` : ''}>${c.label}</th>`).join('') + '</tr>';
 
   function value(s, key) {
+    if (key.startsWith('cmp.')) {
+      const k = key.slice(4);
+      if (!s.compare) return -1;
+      return k === 'reviewed' ? reviewed(s) / Math.max(1, s.compare.n) : s.compare[k];
+    }
     if (key.includes('.')) {
       const [m, k] = key.split('.');
       return s.markers[m] ? s.markers[m][k] : -1;
@@ -67,6 +86,15 @@
         const r = s.markers[m];
         cells.push(r ? `<td class="num">${r.n_clusters}</td><td class="num">${r.total_mm3.toFixed(1)}</td>` : '<td class="num muted">–</td><td class="num muted">–</td>');
       });
+      if (C) {
+        if (s.compare) {
+          const r = reviewed(s);
+          cells.push(...['TP', 'FP', 'FN'].map((k) => `<td class="num">${s.compare[k]}</td>`),
+            `<td class="num${r ? '' : ' muted'}">${r}/${s.compare.n}</td>`);
+        } else {
+          cells.push('<td class="num muted" title="No comparison map for this subject" colspan="4">–</td>');
+        }
+      }
       cells.push(s.failed_qc.length ? `<td><span class="badge warn" title="${esc(s.failed_qc.join(', '))}">Failed</span></td>`
         : (s.qc_checked === false ? `<td class="muted" title="${NO_QC}">–</td>` : '<td class="muted" title="Not flagged by the preprocessing QC">OK</td>'));
       const r = review(s);

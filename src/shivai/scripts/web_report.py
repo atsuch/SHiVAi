@@ -32,15 +32,43 @@ def build_parser():
                              'results folder. The report then has to be opened through a local web '
                              'server that can see both folders (the command is printed at the end)')
     parser.add_argument('--title', default='SHiVAi results', help='Title of the index page')
+    cmp = parser.add_argument_group(
+        'comparison with another label map',
+        'Compare SHiVAi\'s clusters of one marker with a rater\'s manual label or another tool\'s '
+        'output, cluster by cluster (found by both, by SHiVAi only, by the other only), and review '
+        'the differences. The other map must be in the space of the subject\'s T1 (the original T1 '
+        'or SHiVAi\'s preprocessed one).')
+    cmp.add_argument('--compare_marker', choices=['pvs', 'wmh', 'lac', 'cmb'],
+                     help='Marker to compare (e.g. lac)')
+    cmp.add_argument('--compare_labels', metavar='PATH',
+                     help='Path of each subject\'s other label map, with {sub}, {ses} and {subject} '
+                          '(the SHiVAi subject id) filled in, e.g. "/data/manual/{sub}/{sub}_lacunes.nii.gz". '
+                          'Wildcards (*) are allowed if they match one file')
+    cmp.add_argument('--compare_name', default='Rater',
+                     help='Name of the other map in the report (default: Rater)')
+    cmp.add_argument('--min_overlap', type=int, default=1, metavar='VOXELS',
+                     help='Voxels two clusters must share to count as the same lesion (default: 1)')
+    cmp.add_argument('--compare_threshold', type=float, default=0.5,
+                     help='Voxels of the other map above this value are lesion (default: 0.5; '
+                          'works for binary, labelled and probability maps)')
     return parser
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    compare = None
+    if bool(args.compare_marker) != bool(args.compare_labels):
+        parser.error('--compare_marker and --compare_labels go together')
+    if args.compare_marker:
+        if args.min_overlap < 1:
+            parser.error('--min_overlap must be at least 1')
+        compare = {'marker': args.compare_marker, 'pattern': args.compare_labels, 'name': args.compare_name,
+                   'min_overlap': args.min_overlap, 'threshold': args.compare_threshold}
     try:
         index = build_report(args.results, args.out, subjects=args.sub_names,
                              with_images=not args.no_images, title=args.title,
-                             link_images=args.link_images)
+                             link_images=args.link_images, compare=compare)
     except (FileNotFoundError, ValueError) as err:
         print(f'shiva_web_report: error: {err}', file=sys.stderr)
         return 1
