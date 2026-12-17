@@ -1567,7 +1567,7 @@
 
 
   
-    <a href="https://github.com/pboutinaud/SHiVAi/edit/main/docs/running/hpc.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/pboutinaud/SHiVAi/edit/master/docs/running/hpc.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
     </a>
@@ -1626,7 +1626,7 @@ nodes, use the <a href="../../install/mixed/">mixed approach</a>, or submit <cod
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span>--run_plugin<span class="w"> </span>SLURM
 </code></pre></div>
 <p>SHiVAi comes with SLURM settings used at GIN. To adapt them to your cluster, give Nipype
-<a href="https://nipype.readthedocs.io/en/latest/users/plugins.html"><code>plugin_args</code></a> in YAML files:</p>
+<a href="https://miykael.github.io/nipype_tutorial/notebooks/basic_plugins.html"><code>plugin_args</code></a> in YAML files:</p>
 <ul>
 <li><code>--run_plugin_args workflow.yml</code>: settings for every job (e.g. <code>sbatch_args: "--partition=gpu --time=02:00:00"</code>);</li>
 <li><code>--node_plugin_args nodes.yml</code>: settings for particular steps, under the keys <code>pred</code> (model
@@ -1734,7 +1734,7 @@ listed above the script. The script changes as you type: copy or download it whe
 QC plot) only compares participants within one call, so with one participant per call it cannot flag
 outliers: combine the <code>qc_metrics.csv</code> files the same way and review them across the whole dataset.</p>
 <h2 id="other-schedulers-and-local-parallelism">Other schedulers and local parallelism<a class="headerlink" href="#other-schedulers-and-local-parallelism" title="Permanent link">&para;</a></h2>
-<p>Any <a href="https://nipype.readthedocs.io/en/latest/users/plugins.html">Nipype execution plugin</a> name can be
+<p>Any <a href="https://miykael.github.io/nipype_tutorial/notebooks/basic_plugins.html">Nipype execution plugin</a> name can be
 given to <code>--run_plugin</code>. The local <code>MultiProc</code> plugin has shown problems with GPU predictions: use it
 with <code>--use_cpu</code>.</p>
 

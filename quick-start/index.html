@@ -1484,7 +1484,7 @@
 
 
   
-    <a href="https://github.com/pboutinaud/SHiVAi/edit/main/docs/quick-start.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/pboutinaud/SHiVAi/edit/master/docs/quick-start.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
     </a>
@@ -1525,8 +1525,8 @@ workstation or a cluster, what you are allowed to install there, and which GPUs 
 <a href="https://cloud.efixia.com/sharing/zReR9cKYU">cloud.efixia.com</a> and save it as
 <code>~/myShivaiProject/shivai.sif</code>. Then download the two helper scripts:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>~/myShivaiProject
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>curl<span class="w"> </span>-LO<span class="w"> </span>https://raw.githubusercontent.com/pboutinaud/SHiVAi/main/apptainer/run_shiva.py
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>curl<span class="w"> </span>-LO<span class="w"> </span>https://raw.githubusercontent.com/pboutinaud/SHiVAi/main/apptainer/download_models.py
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>curl<span class="w"> </span>-LO<span class="w"> </span>https://raw.githubusercontent.com/pboutinaud/SHiVAi/master/apptainer/run_shiva.py
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>curl<span class="w"> </span>-LO<span class="w"> </span>https://raw.githubusercontent.com/pboutinaud/SHiVAi/master/apptainer/download_models.py
 </code></pre></div>
 <h2 id="2-download-the-models">2. Download the models<a class="headerlink" href="#2-download-the-models" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>download_models.py<span class="w"> </span>--apptainer<span class="w"> </span>~/myShivaiProject/shivai.sif<span class="w"> </span><span class="se">\</span>
