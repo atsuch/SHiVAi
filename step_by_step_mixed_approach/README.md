@@ -28,7 +28,7 @@ Depending on the cSVD segmentation you want to run, you will need different type
 For reproducible statistical analysis, a brain parcellation is also required.
 
 > Note:\
-> Technically, you don't need a brain parcellation to run SHiVAi, you only need a brain mask if you don't care about region-wise analysis of the detected cSVD markers. We also provide an AI model for automatic brain mask creation within the SHiVAi pipeline. You can see more about that [in the main README](../README.md/#brain-masking).
+> Technically, you don't need a brain parcellation to run SHiVAi, you only need a brain mask if you don't care about region-wise analysis of the detected cSVD markers. We also provide an AI model for automatic brain mask creation within the SHiVAi pipeline. You can see more about that [in the documentation](https://pboutinaud.github.io/SHiVAi/inputs/#brain-masks-and-parcellations).
 
 **Here we need to make a distinction between two cases:**
 
@@ -260,7 +260,7 @@ As explained earlier, if you are providing a FreeSurfer-type parcellation, it mu
 
 > Notes:\
 > For the sake of simplicity, we expect all the input images to be in the `anat` folder so that MRI acquisitions that may not have a specific spot in the official BIDS structure can also be placed there (typically, the SWI images needed for CMB detection).\
-> Alternatively, you can use the "standard" file structure, which is less stringent on filenames. See the [dedicated section in the main read-me](../README.md/#data-structures-accepted-by-shivai). You would then need to swap `--input_type BIDS` for `--input_type standard` in the SHiVAi command line shown below.
+> Alternatively, you can use the "standard" file structure, which is less stringent on filenames. See the [dedicated section of the documentation](https://pboutinaud.github.io/SHiVAi/inputs/). You would then need to swap `--input_type BIDS` for `--input_type standard` in the SHiVAi command line shown below.
 
 ### Run SHiVAi Processing
 
@@ -382,4 +382,4 @@ The `segmentation` folder contains all segmented cSVD results and csv statistics
 
 - For the mixed approach, the `--containerized_nodes` flag is the key argument that routes GPU-intensive steps through the container image (Apptainer or Docker) while keeping the rest local.
 - For the fully contained (non-parallel) approach, see the [step_by_step README](../step_by_step/README.md).
-- For advanced options or troubleshooting, see the full [README](../README.md).
+- For advanced options or troubleshooting, see the [documentation](https://pboutinaud.github.io/SHiVAi/).

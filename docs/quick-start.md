@@ -31,8 +31,8 @@ Download the Apptainer image (about 4 GB) from
 
 ```bash
 cd ~/myShivaiProject
-curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/main/apptainer/run_shiva.py
-curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/main/apptainer/download_models.py
+curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/master/apptainer/run_shiva.py
+curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/master/apptainer/download_models.py
 ```
 
 ## 2. Download the models

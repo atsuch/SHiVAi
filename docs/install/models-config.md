@@ -23,7 +23,7 @@ The trained SHiVA models are distributed separately from the code. Download only
         -m PVS WMH brainmask -o ~/myShivaiProject/shivai_models
     # or: --docker vnozais/shivai:latest
     ```
-    [`download_models.py`](https://github.com/pboutinaud/SHiVAi/blob/main/apptainer/download_models.py)
+    [`download_models.py`](https://github.com/pboutinaud/SHiVAi/blob/master/apptainer/download_models.py)
     needs no packages beyond Python itself.
 
 Versions that `shiva_download` currently offers (the latest is chosen by default):

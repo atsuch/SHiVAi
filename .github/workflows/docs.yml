@@ -2,7 +2,7 @@ name: Documentation
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths: ["docs/**", "docs_hooks/**", "mkdocs.yml", "CHANGELOG.md", "src/shivai/utils/parsing.py", ".github/workflows/docs.yml"]
   pull_request:
     paths: ["docs/**", "docs_hooks/**", "mkdocs.yml", "CHANGELOG.md", "src/shivai/utils/parsing.py", ".github/workflows/docs.yml"]
@@ -32,8 +32,8 @@ jobs:
           path: site
 
   deploy:
-    # Publish only from the main repository's main branch; forks and pull requests just build.
-    if: github.repository == 'pboutinaud/SHiVAi' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Publish only from the main repository's master branch; forks and pull requests just build.
+    if: github.repository == 'pboutinaud/SHiVAi' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-latest
     permissions:

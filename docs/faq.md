@@ -16,7 +16,7 @@ parameters:
 ```
 
 More ANTs settings are listed, commented out, in
-[`config_example.yml`](https://github.com/pboutinaud/SHiVAi/blob/main/apptainer/config_example.yml).
+[`config_example.yml`](https://github.com/pboutinaud/SHiVAi/blob/master/apptainer/config_example.yml).
 
 !!! tip
     Test registration settings quickly with `--preproc_only` and inspect the registered FLAIR in

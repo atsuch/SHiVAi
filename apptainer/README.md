@@ -33,7 +33,7 @@ There are also similar options for **Mac** users (check the dedicated section fr
     singularity build shivai.sif apptainer.recipe
     ```
 
-4. Run the command line as [described in the main readme](../README.md/#running-shivai-from-a-container)
+4. Run the command line as [described in the documentation](https://pboutinaud.github.io/SHiVAi/install/apptainer/)
 
 ## Docker image
 

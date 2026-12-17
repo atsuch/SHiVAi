@@ -2,7 +2,7 @@
 
 The YAML file passed with `--config`. Command-line options of the same name override it.
 A complete, commented example is
-[`apptainer/config_example.yml`](https://github.com/pboutinaud/SHiVAi/blob/main/apptainer/config_example.yml).
+[`apptainer/config_example.yml`](https://github.com/pboutinaud/SHiVAi/blob/master/apptainer/config_example.yml).
 
 ## Top level
 

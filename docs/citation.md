@@ -42,7 +42,7 @@ The [browser version](browser.md#citing-it-and-describing-it-in-your-methods) ha
 ## Licences
 
 - **SHiVAi code**: [GNU Affero General Public License v3](https://www.gnu.org/licenses/agpl-3.0.html)
-  or later ([LICENSE.md](https://github.com/pboutinaud/SHiVAi/blob/main/LICENSE.md)). Registered with the
+  or later ([LICENSE.md](https://github.com/pboutinaud/SHiVAi/blob/master/LICENSE.md)). Registered with the
   French *Agence pour la Protection des Programmes* under
   [IDDN.FR.001.410014.000.S.P.2024.000.21000](https://secure2.iddn.org/app.server/certificate/?sn=2024410014000&key=25dae5f5f3fc7b77d5018285173dc2b184d9358e091bbd1fe3e0be955306d7ee&lang=fr).
 - **SHiVA models**: © DV Group (formerly Fealinx), distributed separately from the code under their own terms

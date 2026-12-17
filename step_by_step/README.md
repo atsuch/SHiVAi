@@ -221,7 +221,7 @@ As explained in the [Requirements - Data section](#data), if you are providing a
 
 > Notes:\
 > For the sake of simplicity, we expect all the input images to be in the `anat` folder so that MRI acquisitions that may not have a specific spot in the official BIDS structure can also be placed there (typically, the SWI images needed for CMB detection).\
-> Alternatively, you can use the "standard" file structure, which is less stringent on filenames. See the [dedicated section in the main read-me](../README.md/#data-structures-accepted-by-shivai). You would then need to swap `--input_type BIDS` for `--input_type standard` in the SHiVAi command line shown below.
+> Alternatively, you can use the "standard" file structure, which is less stringent on filenames. See the [dedicated section of the documentation](https://pboutinaud.github.io/SHiVAi/inputs/). You would then need to swap `--input_type BIDS` for `--input_type standard` in the SHiVAi command line shown below.
 
 ### Run SHiVAi Processing
 
@@ -290,5 +290,5 @@ The `segmentation` folder will contain all the segmented cSVD and csv files with
 
 **Note:**
 
-- Only the fully contained Apptainer workflow is described here. It runs linearly, which make it potentially slower than other modes. For better performence, check the [Mixed approach](../README.md/#mixed-approach-recommended) from the main read-me. It requires specific python envivornment with more installs, so you will need to know how to do this kind of things if you want to go this way.
-- For advanced options or troubleshooting, see the full [README](../README.md)
+- Only the fully contained Apptainer workflow is described here. It runs linearly, which make it potentially slower than other modes. For better performence, check the [Mixed approach](https://pboutinaud.github.io/SHiVAi/install/mixed/) in the documentation. It requires specific python envivornment with more installs, so you will need to know how to do this kind of things if you want to go this way.
+- For advanced options or troubleshooting, see the [documentation](https://pboutinaud.github.io/SHiVAi/)

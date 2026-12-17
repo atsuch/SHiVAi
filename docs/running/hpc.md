@@ -43,7 +43,7 @@ shiva \
 ```
 
 SHiVAi comes with SLURM settings used at GIN. To adapt them to your cluster, give Nipype
-[`plugin_args`](https://nipype.readthedocs.io/en/latest/users/plugins.html) in YAML files:
+[`plugin_args`](https://miykael.github.io/nipype_tutorial/notebooks/basic_plugins.html) in YAML files:
 
 - `--run_plugin_args workflow.yml`: settings for every job (e.g. `sbatch_args: "--partition=gpu --time=02:00:00"`);
 - `--node_plugin_args nodes.yml`: settings for particular steps, under the keys `pred` (model
@@ -177,6 +177,6 @@ outliers: combine the `qc_metrics.csv` files the same way and review them across
 
 ## Other schedulers and local parallelism
 
-Any [Nipype execution plugin](https://nipype.readthedocs.io/en/latest/users/plugins.html) name can be
+Any [Nipype execution plugin](https://miykael.github.io/nipype_tutorial/notebooks/basic_plugins.html) name can be
 given to `--run_plugin`. The local `MultiProc` plugin has shown problems with GPU predictions: use it
 with `--use_cpu`.

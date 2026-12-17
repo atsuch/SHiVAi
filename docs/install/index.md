@@ -115,7 +115,7 @@ same container system as SHiVAi (Apptainer with Apptainer, Docker with Docker).
 
 === "Apptainer"
     1. Download `apptainer_synthseg_tf.recipe` and `precomp_synthseg.py` from the
-       [`apptainer/`](https://github.com/pboutinaud/SHiVAi/tree/main/apptainer) folder into a new
+       [`apptainer/`](https://github.com/pboutinaud/SHiVAi/tree/master/apptainer) folder into a new
        folder, e.g. `~/myShivaiProject/synthseg/`.
     2. Download `SynthSeg_models.zip` from the link in the
        [SynthSeg repository](https://github.com/BBillot/SynthSeg#installation) into the same folder.

@@ -3,8 +3,11 @@ site_description: Preprocessing and AI segmentation of cerebral small vessel dis
 site_url: https://pboutinaud.github.io/SHiVAi/
 repo_url: https://github.com/pboutinaud/SHiVAi
 repo_name: pboutinaud/SHiVAi
-edit_uri: edit/main/docs/
+edit_uri: edit/master/docs/
 copyright: SHiVAi © DV Group (formerly Fealinx) and GIN (Univ. Bordeaux, CNRS, CEA), developed within RHU-SHIVA · AGPL-3.0-or-later
+
+exclude_docs: |
+  README.md
 
 theme:
   name: material

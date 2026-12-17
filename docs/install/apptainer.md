@@ -34,8 +34,8 @@ as cluster jobs.
 
     ```bash
     cd ~/myShivaiProject
-    curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/main/apptainer/run_shiva.py
-    curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/main/apptainer/download_models.py
+    curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/master/apptainer/run_shiva.py
+    curl -LO https://raw.githubusercontent.com/pboutinaud/SHiVAi/master/apptainer/download_models.py
     ```
 
 3. **Download the models** with the image (no GPU needed, but internet access is):
